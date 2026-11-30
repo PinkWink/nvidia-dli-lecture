@@ -1,6 +1,6 @@
 # 20. 도로를 알아보는 모델 학습: 세그먼테이션 — 명령 모음
 
-- 강의 19 에서 모은 영상 400장으로, 카메라 영상의 픽셀마다 "도로 · 중앙선 · 보도 …" 를 맞히는 모델을 학습함. PyTorch 는 Isaac Sim 에 들어 있는 것을 쓰므로 따로 설치하지 않음. [19. 도로 인식 데이터 모으기](../19_road_dataset/README.md) 다음 내용임.
+- 강의 19 에서 모은 영상 400장으로, 카메라 영상의 픽셀마다 "도로 · 중앙선 · 보도 …" 를 맞히는 모델을 학습함. PyTorch 는 Isaac Sim 에 들어 있는 것을 쓰고, 모델 저장에 쓰는 `onnx` 패키지만 한 번 설치함. [19. 도로 인식 데이터 모으기](../19_road_dataset/README.md) 다음 내용임.
 
 ## 1. 준비
 
@@ -16,7 +16,7 @@ ls work/road_dataset
 images  masks  poses.csv  preview  train.txt  val.txt
 ```
 
-## 2. Isaac Sim 의 PyTorch 확인
+## 2. Isaac Sim 의 PyTorch 확인 · onnx 설치
 
 ```bash
 ~/isaacsim/python.sh -c "import torch; print(torch.__version__, torch.cuda.is_available())"
@@ -27,6 +27,14 @@ images  masks  poses.csv  preview  train.txt  val.txt
 ```
 
 - `True` = GPU 로 학습할 수 있음. `False` 여도 CPU 로 학습은 되지만 훨씬 오래 걸림.
+
+- 학습한 모델을 ONNX 형식으로 저장할 때 `onnx` 패키지를 씀. 한 번만 설치함.
+
+```bash
+~/isaacsim/python.sh -m pip install --user onnx
+```
+
+- 이미 있는 것은 `Requirement already satisfied` 로 건너뜀. 빠뜨리면 학습은 끝까지 되지만 마지막 저장에서 `Module onnx is not installed!` 오류가 남.
 
 ## 3. 학습
 
@@ -100,6 +108,7 @@ OpenCV 4.6.0 로 40장 추론: 한 장에 12 ms (CPU)
 
 | 증상 | 해결 |
 |---|---|
+| 학습 끝에 `Module onnx is not installed!` | 2절의 `~/isaacsim/python.sh -m pip install --user onnx` 를 실행하고 다시 학습 |
 | "데이터가 없음" | 강의 19 의 `collect_dataset.py` 를 먼저 실행 |
 | `CUDA out of memory` | `--batch 8` |
 | 중앙선 IoU 가 0.5 아래 | `--epochs 60`, 또는 데이터를 1000장으로 (`collect_dataset.py --count 1000`) |
