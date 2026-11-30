@@ -213,7 +213,7 @@ isaac-ros activate
 ros2 run rqt_image_view rqt_image_view /unet/colored_segmentation_mask
 ```
 
-- 창 왼쪽 위 칸에서 토픽을 바꿔 가며 봄. 아래 세 그림은 강의 PC 에서 각 토픽의 영상을 한 장씩 저장한 것임.
+- 창 왼쪽 위 칸에서 토픽을 바꿔 가며 봄. 목록에 토픽이 하나만 보이면 칸 오른쪽의 새로 고침 단추(화살표 두 개)를 먼저 누름. 아래 세 그림은 강의 PC 에서 각 토픽의 영상을 한 장씩 저장한 것임.
 
 - 입력: `/image_rect`
 - 분할 결과: `/unet/colored_segmentation_mask`
@@ -226,11 +226,11 @@ ros2 topic hz /unet/colored_segmentation_mask
 ```
 
 ```text
-average rate: 7.090
-	min: 0.087s max: 0.285s std dev: 0.05520s window: 42
+average rate: 4.050
+	min: 0.078s max: 0.755s std dev: 0.18552s window: 28
 ```
 
-- 강의 PC 에서 1초에 약 7장이 나왔음. 이 값은 녹화 영상이 재생되는 속도(영상 3장을 되풀이)에 묶여 있어, 모델이 낼 수 있는 가장 빠른 속도는 아님.
+- 강의 PC 에서 1초에 약 4장이 나왔음 (잴 때마다 4 ~ 7장). 이 값은 녹화 영상이 재생되는 속도(영상 3장을 되풀이하고, 되풀이할 때마다 잠깐 쉼)에 묶여 있어, 모델이 낼 수 있는 가장 빠른 속도는 아님.
 
 ### 토픽으로 흐름 확인
 
@@ -252,6 +252,7 @@ ros2 topic list | grep -E "image_rect|unet|overlay" | grep -v nitros
 /unet_encoder/resize/image
 ```
 
+- 컨테이너에서 `ros2 topic list` 를 처음 실행하면 목록이 덜 나올 때가 있음. 한 번 더 실행하면 다 나옴.
 - 1절 그림의 순서 그대로임: `/image_rect` → 인코더(`/unet_encoder/...`) → 추론 → 디코더(`/unet/...`).
 
 ### 끝내기

@@ -16,6 +16,7 @@
 필요한 것: python3-opencv, python3-numpy (ROS 2 를 설치했다면 이미 있습니다). PyTorch 는 쓰지 않습니다.
 """
 import os
+import time
 
 import cv2
 import numpy as np
@@ -23,6 +24,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -135,14 +137,15 @@ class LaneFollow(Node):
 
     def stop(self):
         try:                                              # Ctrl+C 뒤에는 이미 닫혀 있을 수 있다
-            for _ in range(5):
+            for _ in range(5):                            # 한 번만 보내면 놓칠 수 있어 조금씩 띄워 다섯 번
                 self.command.publish(Twist())
+                time.sleep(0.05)
         except Exception:
             pass
 
 
 def main():
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)     # Ctrl+C 를 우리가 받아, 끝내기 전에 정지 명령을 보낸다
     node = LaneFollow()
     try:
         rclpy.spin(node)

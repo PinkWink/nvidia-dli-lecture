@@ -16,6 +16,7 @@
 import heapq
 import math
 import os
+import time
 import sys
 
 import numpy as np
@@ -24,6 +25,7 @@ from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import Image
 from tf2_ros import Buffer, TransformListener
@@ -285,8 +287,9 @@ class CityDriver(Node):
 
     def stop(self):
         try:
-            for _ in range(5):
+            for _ in range(5):                            # 한 번만 보내면 놓칠 수 있어 조금씩 띄워 다섯 번
                 self.command.publish(Twist())
+                time.sleep(0.05)
         except Exception:
             pass
 
@@ -300,7 +303,8 @@ def main():
     unknown = [n for n in names if n not in PLACES]
     if unknown:
         raise SystemExit(f"모르는 장소: {', '.join(unknown)}. 아는 장소: {', '.join(PLACES)}")
-    rclpy.init(args=[sys.argv[0]] + [a for a in sys.argv[1:] if a.startswith("-") or a not in names])
+    rclpy.init(args=[sys.argv[0]] + [a for a in sys.argv[1:] if a.startswith("-") or a not in names],
+               signal_handler_options=SignalHandlerOptions.NO)          # Ctrl+C 를 우리가 받아, 끝내기 전에 정지 명령을 보낸다
     node = CityDriver(names)
     try:
         while rclpy.ok() and node.state != "끝":

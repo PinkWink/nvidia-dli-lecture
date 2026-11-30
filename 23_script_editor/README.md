@@ -24,6 +24,8 @@ cd ~/isaacsim
 | 3 | Script Editor 의 `Tab > Add Tab` | |
 | 4 | 새 탭에 입력하고 `Run` | `print(robot_name)` → 출력 `Pinky Pro` |
 
+- Script Editor 창은 제목 줄을 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿈. 영상에서는 뷰포트를 가리지 않게 오른쪽으로 옮기고 아래로 키웠음.
+
 ## 2. USD API 로 상자 떨어뜨리기
 
 | 순서 | 동작 |
@@ -73,7 +75,9 @@ cd ~/nvidia-dli-lecture
 | 11 | Isaac Sim 창에서 `File > Open` → `~/nvidia-dli-lecture/work/pinky_scene.usd` |
 | 12 | `Play` (로봇은 서 있음) |
 | 13 | [03_drive_pinky.py](03_drive_pinky.py) 의 내용을 붙여 넣고 `Run` → 로봇이 오른쪽으로 원을 그림 |
-| 14 | `LEFT, RIGHT` 숫자를 바꿔 다시 `Run` |
+| 14 | `LEFT, RIGHT` 숫자를 바꿔 다시 `Run` (영상에서는 `180.0, 360.0` → 왼쪽으로 돎) |
+
+- 로봇이 작게 보이면 뷰포트에서 마우스 휠을 굴려 다가감.
 
 - 기대 출력:
 

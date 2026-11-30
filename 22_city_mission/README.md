@@ -53,6 +53,8 @@ source /opt/ros/jazzy/setup.bash
 ros2 run rqt_image_view rqt_image_view /lane/debug
 ```
 
+- 창 세 개(시뮬레이터 · RViz2 · rqt_image_view)를 나란히 놓고 보려면: RViz2 의 `Displays` · `Navigation 2` 패널을 `X` 로 닫고 마우스 휠로 지도를 조금 멀리서 봄. 시뮬레이터 창에서는 `F7` 로 패널을 숨김.
+
 ## 6. 터미널 6: 명령
 
 ```bash
@@ -64,15 +66,26 @@ python3 ~/nvidia-dli-lecture/22_city_mission/city_driver.py 핑크랩 공원
 [INFO] [city_driver]: 갈 곳: 핑크랩 → 공원. 위치(map → base_footprint)와 카메라 영상을 기다립니다.
 [INFO] [city_driver]: 출발 → 핑크랩: 지금 '남-서' 도로, 지나갈 교차로 서 → 가운데
 [INFO] [city_driver]: 교차로 '서': 우회전 → 가운데-서
+[INFO] [city_driver]: 교차로 통과: 위치 (-1.00, -0.32), 목적지 핑크랩
+[INFO] [city_driver]: 차선 추종: 위치 (-0.71, -0.11), 목적지 핑크랩
 [INFO] [city_driver]: 교차로 '가운데': 직진 → 가운데-동
-[INFO] [city_driver]: 도착: 핑크랩  (도시 좌표 +0.53, -0.10)
+[INFO] [city_driver]: 교차로 통과: 위치 (-0.29, -0.09), 목적지 핑크랩
+[INFO] [city_driver]: 교차로 통과: 위치 (+0.12, -0.10), 목적지 핑크랩
+[INFO] [city_driver]: 도착: 핑크랩  (도시 좌표 +0.53, -0.09)
 [INFO] [city_driver]: 출발 → 공원: 지금 '가운데-동' 도로, 지나갈 교차로 동 → 남
+[INFO] [city_driver]: 차선 추종: 위치 (+0.62, -0.11), 목적지 공원
 [INFO] [city_driver]: 교차로 '동': 우회전 → 동-남
+[INFO] [city_driver]: 교차로 통과: 위치 (+0.90, -0.23), 목적지 공원
+[INFO] [city_driver]: 차선 추종: 위치 (+0.93, -0.50), 목적지 공원
+[INFO] [city_driver]: 차선 추종: 위치 (+0.80, -0.83), 목적지 공원
+[INFO] [city_driver]: 차선 추종: 위치 (+0.42, -0.91), 목적지 공원
 [INFO] [city_driver]: 교차로 '남': 우회전 → 가운데-남
-[INFO] [city_driver]: 도착: 공원  (도시 좌표 +0.10, -0.52)
+[INFO] [city_driver]: 교차로 통과: 위치 (+0.12, -0.79), 목적지 공원
+[INFO] [city_driver]: 도착: 공원  (도시 좌표 +0.09, -0.52)
 [INFO] [city_driver]: 모든 장소에 들렀습니다. 끝냅니다.
 ```
 
+- `교차로 통과` · `차선 추종` 줄은 4초마다 지금 상태와 위치(도시 좌표)를 알려 주는 것이라, 숫자는 실행할 때마다 조금씩 다름.
 - 장소를 여러 개 적으면 순서대로 들름.
 
 ```bash
@@ -97,8 +110,10 @@ python3 ~/nvidia-dli-lecture/22_city_mission/city_driver.py --list
 
 | 명령 | 결과 | 걸린 시간 | 달린 거리 | 교차로 |
 |---|---|---|---|---|
-| `핑크랩 공원` | 두 곳 모두 도착 | 39초 | 4.0 m | 4번 (우회전 3, 직진 1) |
-| `아파트 아카데미 핑크랩 공원` | 네 곳 모두 도착 | 106초 | 10.5 m | 10번 (우회전 6, 좌회전 2, 직진 2) |
+| `핑크랩 공원` | 두 곳 모두 도착 | 46초 | 4.0 m | 4번 (우회전 3, 직진 1) |
+| `아파트 아카데미 핑크랩 공원` | 네 곳 모두 도착 | 약 2분 | 10.5 m | 10번 (우회전 6, 좌회전 2, 직진 2) |
+
+- 걸린 시간은 화면을 녹화하면서 잰 값임 (첫 `출발` 부터 마지막 `도착` 까지).
 
 ## 막힐 때
 
