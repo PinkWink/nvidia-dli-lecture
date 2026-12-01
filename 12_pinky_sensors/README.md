@@ -138,3 +138,7 @@ IMU (1 rad/s 회전): 가속도 (0.00, 0.00, 9.81) m/s², 각속도 (0.00, 0.00,
 | `--save USD` | Play 전 장면을 저장 |
 
 - 다음: [13. Pinky Pro 화면과 LED](../13_pinky_lcd_led/README.md)
+
+## 코드 읽기 (13-1)
+
+- 이 강의에서 쓰는 `pinky_sensors.py` 의 설명은 영상 13-1 에서 다룸 (여러 강의의 코드를 한 편에 묶었음). 글은 [강의 13 README 의 코드 읽기 (13-1)](../13_pinky_lcd_led/README.md) 에 있음.

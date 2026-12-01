@@ -154,3 +154,7 @@ git pull
 | `--save USD` | Play 전 장면을 저장 |
 
 - 다음: [10. 가져온 로봇에 센서 달기 · Nova Carter](../10_carter_sensors/README.md)
+
+## 코드 읽기 (13-1)
+
+- 이 강의에서 쓰는 `drive_carter.py` 의 설명은 영상 13-1 에서 다룸 (여러 강의의 코드를 한 편에 묶었음). 글은 [강의 13 README 의 코드 읽기 (13-1)](../13_pinky_lcd_led/README.md) 에 있음.

@@ -104,3 +104,7 @@ cd ~/nvidia-dli-lecture
 | `--seconds S` | 시뮬레이션할 시간 [s] | 2.0 |
 | `--gui` | 창을 띄움 | |
 | `--save USD` | Play 전 장면을 파일로 저장 | |
+
+## 코드 읽기 (7-1)
+
+- 이 강의에서 쓰는 `falling_cube.py` 의 설명은 영상 7-1 에서 다룸 (여러 강의의 코드를 한 편에 묶었음). 글은 [강의 7 README 의 코드 읽기 (7-1)](../07_ros2/README.md) 에 있음.
