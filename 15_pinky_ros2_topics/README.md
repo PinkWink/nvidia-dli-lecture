@@ -193,3 +193,7 @@ git pull
 | `/odom` 의 z 가 −0.03 | `pinky` 의 Translate Z 가 0.05 인 채로 시작함 → `0` 으로 |
 | `/camera/image_raw` 가 없음 | Isaac Create Render Product 의 cameraPrim, Camera Helper 연결 확인. ▶ Play 를 다시 |
 | 그래프에 `ROS2 ...` 노드가 없음 | `source` 를 하지 않고 Isaac Sim 을 켰음 |
+
+## 코드 읽기 (14-1)
+
+- 이 강의에서 쓰는 `pinky_ros2.py` 의 설명은 영상 14-1 에서 강의 14 의 코드와 함께 다룸. 글은 [강의 14 README 의 코드 읽기 (14-1)](../14_pinky_ros2/README.md) 에 있음.

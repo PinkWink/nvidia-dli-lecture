@@ -197,3 +197,7 @@ docker update --cpus 16 isaac_ros_dev_container
 ```
 
 - 숫자는 내 PC 의 코어 수로 씀 (`nproc` 으로 확인). 강의 PC 는 16 임.
+
+## 코드 읽기 (25-1)
+
+- 이 강의에서 쓰는 `computer_monitor.py` 의 설명은 영상 25-1 에서 강의 25 의 코드와 함께 다룸. 글은 [강의 25 README 의 코드 읽기 (25-1)](../25_isaac_ros_sim/README.md) 에 있음.

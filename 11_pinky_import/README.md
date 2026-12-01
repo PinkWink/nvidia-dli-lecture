@@ -247,3 +247,168 @@ r_wheel_joint          Y        0.00     0.443
 | `--save USD` | Play 전 장면을 저장 |
 
 - 다음: [12. Pinky Pro 센서](../12_pinky_sensors/README.md)
+
+## 코드 읽기 (11-1)
+
+- 영상 11-1 의 내용을 글로 옮긴 것임. 주제: "실제 로봇의 URDF 는 `xacro` 로 만든다"
+- 읽는 파일: `11_pinky_import/prepare_pinky.sh`, `work/pinky_description/urdf/robot.urdf.xacro`, `work/pinky_description/urdf/pinky.urdf.xacro`.
+- 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
+
+### `prepare_pinky.sh` xacro 를 URDF 로
+
+- `11_pinky_import/prepare_pinky.sh` 31 ~ 39번 줄
+
+```bash
+31  echo "[2/4] pinky_description 빌드"
+32  (cd "$WS" && colcon build --packages-select pinky_description)
+33  set +u; source "$WS/install/setup.bash"; set -u
+34
+35  echo "[3/4] xacro → URDF"
+36  mkdir -p "$WORK/pinky_description"
+37  cp -r "$REPO/pinky_description/." "$WORK/pinky_description/"     # 이미 가져온 결과(urdf/pinky/)가 있어도 지우지 않는다
+38  xacro "$REPO/pinky_description/urdf/robot.urdf.xacro" > "$WORK/pinky_description/urdf/pinky.urdf"
+39  echo "  링크 $(grep -c '<link' "$WORK/pinky_description/urdf/pinky.urdf")개, 관절 $(grep -c '<joint' "$WORK/pinky_description/urdf/pinky.urdf")개"
+```
+
+- 31 ~ 32번 줄: `colcon build --packages-select pinky_description` — 로봇 설명 패키지 하나만 빌드
+    - 받아 온 pinky_pro 저장소에서 URDF 관련 파일이 든 패키지
+- 33번 줄: **주의** — 빌드한 다음 `source install/setup.bash` 를 꼭 해야 함
+    - xacro 파일 안의 `$(find pinky_description)` 이 이 패키지의 위치를 찾기 때문
+    - 안 하면 xacro 가 패키지를 찾지 못해 멈춤
+- 38번 줄: **xacro 시작 파일 > pinky.urdf** — 여러 xacro 파일을 풀어 URDF **한 개** 로 만듦
+    - 가져오기는 .urdf 파일로 하므로 이 단계가 필요
+    - 결과: 링크 **18개** · 관절 **17개**
+
+### 시작 파일 — 13줄
+
+- `work/pinky_description/urdf/robot.urdf.xacro` 2 ~ 14번 줄
+
+```xml
+ 2  <robot xmlns:xacro="http://ros.org/wiki/xacro" name="pinky">
+ 3      <xacro:include filename="$(find pinky_description)/urdf/pinky.urdf.xacro"/>
+ 4
+ 5      <xacro:arg name="namespace" default=""/>
+ 6      <xacro:arg name="is_sim" default="false"/>
+ 7      <xacro:arg name="cam_tilt_deg" default="8"/>
+ 8      <xacro:arg name="screen_tilt_deg" default="-25"/>
+ 9
+10      <xacro:insert_robot namespace="$(arg namespace)"
+11                          is_sim="$(arg is_sim)"
+12                          cam_tilt_deg="$(arg cam_tilt_deg)"
+13                          screen_tilt_deg="$(arg screen_tilt_deg)"/>
+14  </robot>
+```
+
+- 3번 줄: `xacro:include` — 다른 xacro 파일을 끌어옴. 로봇 본체는 pinky.urdf.xacro 에 있음
+- 5 ~ 8번 줄: `xacro:arg` — 바꿀 수 있는 값과 그 기본값
+    - is_sim = false, 카메라 기울기 8도, 화면 기울기 -25도
+    - 명령 뒤에 **이름:=값** 을 붙이면 기본값 대신 그 값으로 만들어짐
+- 10 ~ 13번 줄: `xacro:insert_robot` — 본체 파일에 정의된 매크로를 **부름**. 여기서 로봇 전체가 만들어짐
+    - 이 13줄이 시작점. → 결과는 294줄의 pinky.urdf
+
+### `insert_wheel` 바퀴를 찍어 내는 틀
+
+- `work/pinky_description/urdf/pinky.urdf.xacro` 33 ~ 34 · 42 ~ 44 · 54 ~ 59 · 62 ~ 63번 줄
+
+```xml
+33          <xacro:macro name="insert_wheel" params="side dir">
+34              <link name="${side}_wheel">
+    ⋮
+42                      <origin xyz="0 ${dir*0.008} 0" rpy="0 0 0"/>
+43                      <geometry>
+44                          <sphere radius="0.028"/>
+    ⋮
+54              <joint name="${namespace}${side}_wheel_joint" type="continuous">
+55                  <parent link="base_link"/>
+56                  <child link="${side}_wheel"/>
+57                  <axis xyz="0 1 0"/>
+58                  <origin xyz="0 ${dir*0.04055} 0" rpy="0 0 0"/>
+59              </joint>
+    ⋮
+62          <xacro:insert_wheel side="l" dir="1"/>
+63          <xacro:insert_wheel side="r" dir="-1"/>
+```
+
+- 33번 줄: `xacro:macro` = 되풀이해 쓰는 틀. `insert_wheel` 은 `side` 와 `dir` 두 값을 받음
+- 34 · 54 · 56번 줄: `${side}_wheel` — 받은 값이 이름에 들어감 → l_wheel, r_wheel
+- 58번 줄: `${dir*0.04055}` — 계산식. dir 이 1 이면 왼쪽(+y), -1 이면 오른쪽(-y)
+    - 좌표 규칙은 8-1 과 같음. x 앞 · y 왼쪽 · z 위
+- 62 ~ 63번 줄: 틀을 **두 번** 부름 → 좌우 바퀴가 같은 모양으로, 위치만 뒤집혀 만들어짐
+    - side=l dir=1 → y = `+0.04055` side=r dir=-1 → y = `-0.04055`
+- 42 ~ 44번 줄: **주의** — 바퀴의 충돌 모양이 원기둥이 아니라 **공** (반지름 0.028 m)
+    - 강의 11 의 Differential Controller 에 넣은 `wheel radius 0.028` 이 이 값
+    - 바닥과 한 점에서 닿음. 캐스터 바퀴도 공 (0.0065 m)
+
+### `base_footprint` 로봇의 자리
+
+- `work/pinky_description/urdf/pinky.urdf.xacro` 6 ~ 7 · 27 ~ 31번 줄
+
+```xml
+ 6          <link name="base_footprint"/>
+ 7          <link name="base_link">
+    ⋮
+27          <joint name="base_link_fixed_joint" type="fixed">
+28              <parent link="base_footprint"/>
+29              <child link="base_link"/>
+30              <origin xyz="0 0 0.028" rpy="0 0 0"/>
+31          </joint>
+```
+
+- 6번 줄: `base_footprint` — 모양도 무게도 없는 **빈 링크**. 로봇이 바닥에서 차지하는 자리
+- 27 ~ 31번 줄: `base_link` (몸체)는 그보다 **0.028 m 위** — 바퀴 반지름만큼
+    - 강의 11 에서 Play 했을 때 로봇이 선 높이 0.028 m 가 이 값
+- 6번 줄: 뒤 강의(지도 · 주행)에서 **로봇의 위치** 라고 하면 이 base_footprint 의 위치
+    - 예: 강의 22 의 tf `map → base_footprint`
+
+### 센서가 달리는 자리
+
+- `work/pinky_description/urdf/pinky.urdf.xacro` 197 ~ 202 · 224 ~ 228번 줄
+
+```xml
+197          <link name="rplidar_link"/>
+198          <joint name="${namespace}rplidar_link_fixed_joint" type="fixed">
+199              <parent link="rplidar_mount"/>
+200              <child link="rplidar_link"/>
+201              <origin xyz="0 0 0.030" rpy="0 0 ${pi}"/>
+202          </joint>
+     ⋮
+224          <joint name="${namespace}front_camera_mount_fixed_joint" type="fixed">
+225              <parent link="base_link"/>
+226              <child link="front_camera_mount"/>
+227              <origin xyz="0.020 0 0.0495" rpy="0 ${cam_tilt_deg/180*pi} 0"/>
+228          </joint>
+```
+
+- 197번 줄: `rplidar_link` 처럼 한 줄짜리 빈 링크 = **센서가 달리는 자리** (좌표만 있음)
+    - 라이다 · 카메라 · 초음파 · IMU · 적외선 3개가 이런 빈 링크
+- 201번 줄: **주의** — rplidar_link 는 `rpy="0 0 ${pi}"` : z 축으로 180도 돌아가 있음
+    - 라이다의 앞(x)이 로봇의 **뒤** 를 향함 — 센서 값의 방향을 볼 때 기억해야 함
+    - 라이다 높이 `0.125 m` (바닥 = base_footprint 기준)
+- 227번 줄: 카메라 받침은 `${cam_tilt_deg/180*pi}` — 8도를 라디안으로 바꿔 **아래로** 기울임
+    - 카메라가 바닥의 어디를 보는지가 이 각도로 정해짐
+    - 카메라 높이 `0.063 m` y 축 둘레 + 회전 = 앞이 아래로
+
+### `xacro:if` 조건에 따라 넣기
+
+- `work/pinky_description/urdf/pinky.urdf.xacro` 298 ~ 301번 줄
+
+```xml
+298          <xacro:if value="${is_sim}">
+299              <xacro:include filename="$(find pinky_description)/urdf/pinky_gz.urdf.xacro"/>
+300              <xacro:insert_gz_sim namespace="${namespace}"/>
+301          </xacro:if>
+```
+
+- 298 ~ 301번 줄: `xacro:if` — is_sim 이 true 일 때만 Gazebo 용 설정 파일을 끼워 넣음
+    - 기본값은 false → 우리가 만든 pinky.urdf 에는 들어가지 않음
+    - Gazebo = 다른 시뮬레이터 Isaac Sim 에서는 센서 · 모터를 가져온 뒤에 따로 닮 (강의 11 ~ 14)
+
+### 정리
+
+| 항목 | 내용 | 주의할 점 |
+|---|---|---|
+| xacro | 매크로 · 계산식 · 조건이 있는 URDF | xacro 명령으로 풀어 .urdf 한 개로 만든 뒤 가져옴 |
+| 준비 | colcon build → source → xacro | source 를 빼면 $(find …) 가 패키지를 못 찾음 |
+| 바퀴 | insert_wheel 을 두 번 불러 좌우를 만듦 | 충돌 모양은 공, 반지름 0.028 m = wheel radius |
+| base_footprint | 바닥 위 로봇의 자리 (빈 링크) | base_link 는 0.028 m 위.  로봇 위치 = base_footprint |
+| 센서 자리 | 빈 링크로 좌표만 정해 둠 | 라이다는 180도 돌아가 있음.  카메라는 8도 아래로 |

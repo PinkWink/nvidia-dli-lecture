@@ -202,3 +202,144 @@ rep.orchestrator.run_until_complete(num_frames=args.count)
 ### 다음 강의
 
 - 이 데이터로 YOLO 를 학습하고, 실제 창고 사진으로 시험함.
+
+## 코드 읽기 (27-1)
+
+- 영상 27-1 의 내용을 글로 옮긴 것임. 주제: "**무엇을 바꿀지** 만 적으면 장마다 새로 뽑힌다"
+- 읽는 파일: `27_palletjack_sdg/make_dataset.py`.
+- 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
+
+### 1. 장면 — 창고 열기
+
+- `27_palletjack_sdg/make_dataset.py` 56 ~ 57 · 60 ~ 64번 줄
+
+```python
+56  rep.set_global_seed(args.seed)
+57  rep.settings.carb_settings("/omni/replicator/RTSubframes", 4)      # 물체를 옮긴 뒤 남는 잔상을 줄인다
+    ⋮
+60  omni.usd.get_context().open_stage(WAREHOUSE)
+61  while omni.usd.get_context().get_stage_loading_status()[2] > 0:
+62      app.update()
+63  for _ in range(50):
+64      app.update()
+```
+
+- 56번 줄: `set_global_seed` — 무작위의 씨앗. 같은 값이면 같은 순서로 뽑힘 (--seed 로 바꿈)
+- 60 ~ 64번 줄: **주의** — 창고를 연 뒤 **다 불러올 때까지** 기다림 (get_stage_loading_status)
+    - 큰 장면은 열자마자 쓰면 아직 덜 들어온 상태일 수 있음
+- 57번 줄: `RTSubframes 4` — 한 장을 저장하기 전에 네 번 더 그림
+    - 물체를 순간 이동시킨 직후의 잔상을 줄임 (19-1 의 '몇 프레임 기다리기' 와 같은 이유)
+
+### 2. 물체 — 이름표 붙이기
+
+- `27_palletjack_sdg/make_dataset.py` 66 ~ 69번 줄
+
+```python
+66  # 2. 물체: 팔레트잭 3종 x 2대 (정답 이름 palletjack), 방해물 10종 x 2개 (정답 없음), 카메라
+67  jacks = rep.create.group([rep.create.from_usd(path, semantics=[("class", "palletjack")], count=2) for path in PALLETJACKS])
+68  props = None if args.plain else rep.create.group([rep.create.from_usd(path, count=2) for path in DISTRACTORS])
+69  camera = rep.create.camera(clipping_range=(0.1, 1000000))
+```
+
+- 67번 줄: 팔레트잭 3종을 2대씩 = 6대. `semantics=[("class", "palletjack")]` 이 **이름표**
+    - 이 이름표가 붙은 물체만 정답에 palletjack 으로 적힘
+- 68번 줄: 방해물 10종을 2개씩 = 20개. 여기서는 이름표를 붙이지 않음 (--plain 이면 아예 안 놓음)
+- 67 ~ 68번 줄: **주의** — 방해물을 넣는 이유: 팔레트잭 **아닌 것** 도 함께 보여 줘야 구별을 배움
+    - 팔레트잭만 있는 영상으로 배우면 비슷한 물체를 모두 팔레트잭이라고 답하기 쉬움
+
+### 3. 장마다 무작위로 바꿀 것
+
+- `27_palletjack_sdg/make_dataset.py` 72 ~ 79번 줄
+
+```python
+72  with rep.trigger.on_frame(num_frames=args.count):
+73      with camera:                                        # 카메라 위치. 항상 창고 가운데를 본다
+74          rep.modify.pose(position=rep.distribution.uniform((-9.0, -11.0, 0.5), (7.0, 15.0, 4.0)), look_at=(0, 0, 0))
+75      with jacks:                                         # 팔레트잭 위치와 방향. 모델이 cm 단위라 0.01 배
+76          rep.modify.pose(position=rep.distribution.uniform(AREA_LOW, AREA_HIGH),
+77                          rotation=rep.distribution.uniform((0, 0, 0), (0, 0, 360)), scale=0.01)
+78      with rep.get.prims(path_pattern="SteerAxles"):      # 팔레트잭 몸통 색
+79          rep.randomizer.color(colors=rep.distribution.uniform((0, 0, 0), (1, 1, 1)))
+```
+
+- 72번 줄: `rep.trigger.on_frame` — 이 안에 적은 것은 **장마다 새로** 뽑힘. 반복문이 아니라 규칙을 적음
+- 73 ~ 74번 줄: 카메라 — 위치는 정한 범위에서 고르게 뽑고(`uniform`), 항상 창고 가운데를 봄(`look_at`)
+- 75 ~ 77번 줄: 팔레트잭 — 바닥 범위 안의 위치, 0 ~ 360도의 방향
+    - **주의** — `scale=0.01` : 이 모델은 cm 단위로 만들어져 있어 100분의 1 로 줄여야 제 크기
+    - 빼먹으면 팔레트잭이 100배 크기로 놓임
+- 78 ~ 79번 줄: 팔레트잭 몸통의 색도 장마다 바꿈 — 색에 기대지 않고 **모양** 으로 알아보게
+
+### 3. 방해물과 조명
+
+- `27_palletjack_sdg/make_dataset.py` 80 ~ 88번 줄
+
+```python
+80      if props is not None:
+81          with props:                                     # 방해물 위치 · 방향 · 크기
+82              rep.modify.pose(position=rep.distribution.uniform(AREA_LOW, AREA_HIGH),
+83                              rotation=rep.distribution.uniform((0, 0, 0), (0, 0, 360)),
+84                              scale=rep.distribution.uniform(1.0, 1.5))
+85      with rep.get.prims(path_pattern="RectLight"):       # 천장 조명의 색 · 밝기. 셋 중 하나는 끈다
+86          rep.modify.attribute("color", rep.distribution.uniform((0.3, 0.3, 0.3), (1, 1, 1)))
+87          rep.modify.attribute("intensity", rep.distribution.uniform(3000.0, 25000.0))
+88          rep.modify.visibility(rep.distribution.choice([True, True, False]))
+```
+
+- 80 ~ 84번 줄: 방해물도 같은 방식 — 위치 · 방향, 그리고 크기 1 ~ 1.5배
+- 85 ~ 88번 줄: 천장 조명 — 색 · 밝기를 바꾸고, 셋 중 하나는 끔 (`choice([True, True, False])`)
+    - 밝은 곳 · 어두운 곳 어디서나 알아보게 하려는 것
+- 85 ~ 88번 줄: **주의** — 바꾸는 범위가 곧 모델이 겪어 본 세상
+    - 실제로 만날 조건(거리 · 각도 · 밝기)이 이 범위 안에 들어 있어야 함
+
+### 4. 저장 — 영상과 상자 정답
+
+- `27_palletjack_sdg/make_dataset.py` 91 ~ 96번 줄
+
+```python
+91  writer = rep.WriterRegistry.get("KittiWriter")
+92  writer.initialize(output_dir=str(OUT), omit_semantic_type=True)
+93  writer.attach(rep.create.render_product(camera, (args.width, args.height)))
+94  print(f"창고에서 {args.count}장을 만듭니다 → {OUT}", flush=True)
+95  rep.orchestrator.run_until_complete(num_frames=args.count)
+96  rep.BackendDispatch.wait_until_done()
+```
+
+- 91 ~ 92번 줄: `KittiWriter` — 영상(rgb)과 상자 정답(object_detection)을 KITTI 형식으로 저장
+    - 정답 한 줄 = 이름 + 상자의 네 모서리 예: `palletjack 523 133 619 218`
+- 93번 줄: `render_product` — 이 카메라를 960 × 544 로 그려서 writer 에 연결
+- 95 ~ 96번 줄: `run_until_complete` — 정한 장수만큼 '바꾸기 → 그리기 → 저장' 을 되풀이
+    - `wait_until_done` — 파일이 다 써질 때까지 기다린 다음에야 끝냄
+    - 저장은 뒤에서 따로 돌기 때문에 기다리지 않으면 마지막 몇 장이 빠짐
+
+### 5. 만든 것 세기
+
+- `27_palletjack_sdg/make_dataset.py` 99 ~ 106번 줄
+
+```python
+ 99  labels = sorted((OUT / "Camera" / "object_detection").glob("*.txt"))
+100  per_image = Counter()
+101  for label in labels:
+102      per_image[sum(line.startswith("palletjack ") for line in label.read_text().splitlines())] += 1
+103  boxes = sum(count * images for count, images in per_image.items())
+104  print(f"저장: 영상 {len(labels)}장, 팔레트잭 상자 {boxes}개, {time.time() - started:.0f}초", flush=True)
+105  for count in sorted(per_image):
+106      print(f"  팔레트잭이 {count}대 보이는 영상: {per_image[count]}장", flush=True)
+```
+
+- 102번 줄: **주의** — 정답 파일에는 palletjack 말고 **다른 이름** 도 들어 있음 (floor · wall · box · cart …)
+    - 창고와 방해물 모델에 원래 붙어 있던 이름표 → 쓸 때 **palletjack 줄만** 골라야 함
+    - 지금 데이터의 줄 수: palletjack 1,411 floor 3,762 · wall 3,186 · rack 1,377 …
+- 100 ~ 103번 줄: 영상마다 palletjack 줄을 세어 — 몇 대 보이는 영상이 몇 장인지 표로 냄
+    - 상자 모두 **1,411개** (실행마다 조금씩 달라짐 — 강의 27)
+- 105 ~ 106번 줄: **주의** — 팔레트잭이 **0대** 인 영상도 있음 (54장) : 카메라가 다른 곳을 봤거나 가려진 것
+    - 버리지 않음 — '없다' 고 답해야 하는 영상도 학습에 필요함
+
+### 정리
+
+| 항목 | 내용 | 주의할 점 |
+|---|---|---|
+| 이름표 | semantics 의 class = palletjack | 정답 파일에는 다른 이름도 섞여 있음 → palletjack 만 골라 씀 |
+| 방해물 | 팔레트잭 아닌 것도 함께 놓음 | 구별을 배우려면 '아닌 것' 이 필요함 |
+| 무작위 | on_frame 안에 규칙을 적음 | 바꾸는 범위 = 모델이 겪어 본 세상 |
+| 크기 | scale=0.01 (cm 단위 모델) | 가져온 모델의 단위를 확인 |
+| 기다리기 | 장면 불러오기 · 잔상 · 저장 | 덜 된 상태에서 넘어가지 않게 |

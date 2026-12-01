@@ -122,3 +122,157 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: 
 | 목표를 줘도 안 움직임 · "Failed to make progress" | 목표가 건물 안이나 벽에 너무 가까움. 빈 곳을 찍기 |
 | 라이다 점과 지도의 벽이 어긋나 있음 | 위치 추정이 틀어짐 → `2D Pose Estimate` 로 다시 알려 주기 |
 | 다시 처음부터 하고 싶음 | 터미널 3(Nav2)과 터미널 1(시뮬레이터)을 모두 껐다 켬 |
+
+## 코드 읽기 (18-1)
+
+- 영상 18-1 의 내용을 글로 옮긴 것임. 주제: "명령 한 줄이 **노드 여덟 개** 를 띄운다"
+- 읽는 파일: `pinky_navigation/launch/bringup_launch.xml`, `18_pinky_nav2/nav2_params.yaml`.
+- 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
+
+### `<arg>` 바깥에서 줄 수 있는 값
+
+- `pinky_navigation/launch/bringup_launch.xml` 5 ~ 9번 줄
+
+```xml
+5      <arg name="namespace" default=""/>
+6      <arg name="map" default=""/>
+7      <arg name="use_sim_time" default="False"/>
+8      <arg name="params_file" default="$(find-pkg-share pinky_navigation)/params/nav2_params.yaml"/>
+9      <arg name="autostart" default="True"/>
+```
+
+- 5 ~ 9번 줄: `<arg>` — 이 실행 파일이 받는 값과 그 **기본값**
+    - 명령 뒤의 **이름:=값** 이 기본값을 덮어씀
+- 6 · 8번 줄: 강의 18 에서 준 것 — `map:=` 지도 파일, `params_file:=` 설정 파일
+    - params_file 을 안 주면 공식 저장소의 설정을 씀
+- 7번 줄: **주의** — `use_sim_time` 의 기본값은 `False` (실물 로봇용)
+    - 시뮬레이션에서는 명령에 `use_sim_time:=True` 를 꼭 붙여야 함
+    - 실물 Pinky Pro 에서 쓰는 실행 파일을 그대로 쓰기 때문
+
+### 띄울 노드의 목록
+
+- `pinky_navigation/launch/bringup_launch.xml` 14 ~ 20번 줄
+
+```xml
+14      <arg name="lifecycle_nodes_local" default="['map_server', 'amcl']"/>
+15      <arg name="lifecycle_nodes_nav" default="['controller_server',
+16                         'planner_server',
+17                         'behavior_server',
+18                         'bt_navigator',
+19                         'waypoint_follower',
+20                         'velocity_smoother']"/>
+```
+
+- 14번 줄: 첫째 묶음 — `map_server` (지도를 내보냄) · `amcl` (지도 위에서 내 위치를 찾음)
+- 15 ~ 20번 줄: 둘째 묶음 — 경로를 **계획** 하고(planner), **따라가고**(controller), 막히면 **빠져나옴**(behavior)
+    - bt_navigator 가 이들을 순서대로 부림
+- 14 ~ 15번 줄: 강의 18 에서 `Managed nodes are active` 가 **두 번** 나온 이유 — 묶음이 둘이라서
+
+### 노드를 띄우는 부분
+
+- `pinky_navigation/launch/bringup_launch.xml` 24 ~ 28 · 34 ~ 37 · 45 ~ 47번 줄
+
+```xml
+24          <node pkg="rclcpp_components" exec="component_container_isolated" name='$(var container_name)' output="screen" args="--ros-args --log-level $(var log_level)">
+25              <param from="$(var params_file)"/>
+26              <param name='map' value="$(var map)"/>
+27              <param name='autostart' value="$(var autostart)"/>
+28              <param name='use_sim_time' value="$(var use_sim_time)"/>
+    ⋮
+34          <include file="$(find-pkg-share pinky_navigation)/launch/localization_launch.xml">
+35              <arg name="params_file" value="$(var params_file)"/>
+36              <arg name="map" value="$(var map)"/>
+37              <arg name="use_sim_time" value="$(var use_sim_time)"/>
+    ⋮
+45          <include file="$(find-pkg-share pinky_navigation)/launch/navigation_launch.xml">
+46              <arg name="params_file" value="$(var params_file)"/>
+47              <arg name="use_sim_time" value="$(var use_sim_time)"/>
+```
+
+- 24번 줄: `<node>` — 실제로 띄우는 것은 **상자 하나** (component_container)
+    - 여덟 노드가 이 프로세스 하나 안에 들어가 돎
+- 25 ~ 26 · 28번 줄: `<param from=…>` — 설정 파일을 통째로 넘김. map · use_sim_time 은 따로 덮어씀
+- 34 ~ 37 · 45 ~ 47번 줄: `<include>` — 다른 실행 파일 둘을 불러옴 (localization · navigation)
+    - 받은 값(`$(var …)`)을 그대로 넘겨 줌
+    - 큰 실행 파일은 이렇게 작은 것들을 묶어 만듦
+
+### `amcl` 지도 위에서 내 위치 찾기
+
+- `18_pinky_nav2/nav2_params.yaml` 14 ~ 15 · 21 · 26 · 52 ~ 54번 줄
+
+```yaml
+14  amcl:
+15    ros__parameters:
+    ⋮
+21      base_frame_id: "base_footprint"
+    ⋮
+26      global_frame_id: "map"
+    ⋮
+52      scan_topic: scan
+53      set_initial_pose: true
+54      initial_pose: [0, 0, 0]
+```
+
+- 14 ~ 15번 줄: yaml 의 맨 위 이름 = **노드 이름** (amcl · controller_server · local_costmap …)
+    - launch 의 목록과 짝이 맞아야 그 노드가 이 설정을 받음
+- 21 · 26 · 52번 줄: 틀과 토픽 — `base_footprint` · `map` · `scan`. 17-1 과 같은 이름
+    - 지도를 만들 때 slam_toolbox 가 하던 `map → odom` 을 이제 amcl 이 맡음
+- 53 ~ 54번 줄: **주의** — `initial_pose: [0, 0, 0]` : 처음 위치를 map 의 원점으로 가정함
+    - 지도를 만들 때와 **같은 자리** 에서 시작해야 맞음 (16-1 의 기본 시작 위치)
+    - 다른 자리에서 시작했다면 RViz2 의 2D Pose Estimate 로 알려 줌 (강의 18 의 7절)
+
+### `local_costmap` 로봇 주변의 비용 지도
+
+- `18_pinky_nav2/nav2_params.yaml` 191 ~ 198번 줄
+
+```yaml
+191        global_frame: odom
+192        robot_base_frame: base_footprint
+193        rolling_window: true
+194        width: 2
+195        height: 2
+196        resolution: 0.02
+197        #robot_radius: 0.22
+198        footprint: '[[0.06, 0.06], [0.06, -0.06], [-0.06, -0.06], [-0.06, 0.06]]'
+```
+
+- 193 ~ 195번 줄: `rolling_window` — 로봇을 따라 움직이는 `2 × 2 m` 의 창. 이 안의 장애물만 피함
+    - 공식 설정은 3 m — 도시 전체가 3 m 라서 2 m 로 줄임
+- 196번 줄: `resolution: 0.02` — 비용 지도의 한 칸. 17-1 의 지도와 같은 크기로 맞춤
+- 198번 줄: **주의** — `footprint` 는 로봇의 실제 크기 (가로 · 세로 0.12 m 의 사각형)
+    - 작게 적으면 벽에 닿고, 크게 적으면 지나갈 수 있는 길도 못 지나감
+    - 다른 로봇에 이 파일을 쓰려면 가장 먼저 고칠 값
+
+### `controller_server` 경로를 따라가기
+
+- `18_pinky_nav2/nav2_params.yaml` 101 ~ 106 · 171번 줄
+
+```yaml
+101        lookahead_dist: 0.25                    # [m] 기본 전방 주시 거리
+102        use_velocity_scaled_lookahead_dist: true # 현재 속도에 비례해 주시 거리를 늘릴지 여부
+103        lookahead_time: 1.5                    # [s] 속도 비례 주시 시간 (속도 * 시간 = 주시 거리)
+104        min_lookahead_dist: 0.15                # [m] 최소 주시 거리
+105        max_lookahead_dist: 0.4                # [m] 최대 주시 거리
+106        curvature_lookahead_dist: 0.25          # [m] 경로의 곡률(커브)을 계산하기 위해 내다보는 거리
+     ⋮
+171        xy_goal_tolerance: 0.08                    # [m] 목표 지점 반경 0.25m 안에 들어오면 도착 인정
+```
+
+- 101번 줄: `lookahead_dist: 0.25` — 경로에서 **얼마나 앞의 점** 을 보고 따라갈지 [m]
+    - 공식 설정 0.6 m 는 도로 폭(0.4 m)보다 큼 — 멀리 볼수록 모퉁이를 안쪽으로 질러 감
+- 104 ~ 106번 줄: 범위(0.15 ~ 0.4)와 곡률용 거리도 비슷한 비율로 줄였음
+- 171번 줄: `xy_goal_tolerance: 0.08` — 목적지에서 이 거리 안이면 도착으로 침. 공식 설정은 0.25
+    - 0.25 m 면 도로 폭의 절반 넘게 빗나가도 도착이 됨
+- 171번 줄: **주의** — 줄 끝의 주석에는 공식 설정의 숫자(0.25)가 남아 있음
+    - 고쳐 쓴 설정 파일에서는 **주석이 아니라 값** 을 봐야 함
+    - 171번 줄 끝의 주석 (화면에서는 생략): **# … 반경 0.25m 안에 들어오면 …** 바꾼 값의 목록은 파일 맨 위에 있음
+
+### 정리
+
+| 항목 | 내용 | 주의할 점 |
+|---|---|---|
+| launch | &lt;arg> · &lt;node> · &lt;include> | use_sim_time 의 기본값은 False → 시뮬레이션에서는 True 로 |
+| 노드 | 위치 추정 2개 + 주행 6개, 프로세스 하나 | Managed nodes are active 가 두 번 나옴 |
+| amcl | map → odom 을 맡음 | 처음 위치를 map 의 원점으로 가정 → 같은 자리에서 시작 |
+| costmap | 로봇을 따라다니는 2 m 창, 한 칸 0.02 m | footprint = 로봇의 실제 크기 |
+| controller | lookahead 0.25 · 도착 허용 0.08 | 공간과 로봇의 크기에 맞춰 줄임.  주석 말고 값을 봄 |
