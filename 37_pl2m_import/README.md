@@ -54,17 +54,18 @@ bash 37_pl2m_import/prepare_pl2m.sh
 ### 실행 결과
 
 ```text
-[1/3] 저장소 받기: /home/pw/pinklab_robotworld2026
-Cloning into '/home/pw/pinklab_robotworld2026'...
+[1/3] 저장소 받기: /home/student/pinklab_robotworld2026
+Cloning into '/home/student/pinklab_robotworld2026'...
 [2/3] 설계 패키지 빌드: vicpinky_description openarm_description mobile_openarm_description
 ...
-Summary: 3 packages finished [1.35s]
+Summary: 3 packages finished [1.29s]
 [3/3] xacro → URDF
   링크 47개, 관절 46개
 
-준비 완료: /home/pw/nvidia-dli-lecture/work/pl2m/pl2m.urdf
+준비 완료: /home/student/nvidia-dli-lecture/work/pl2m/pl2m.urdf
 ```
 
+- `/home/student` 는 강의 PC 의 홈 폴더임. 각자의 홈 폴더가 그 자리에 나옴.
 - 받은 저장소는 `~/pinklab_robotworld2026` 에 있음. 강의 PC 에서 빌드까지 마친 크기가 564 MB 였음 (모양 파일이 대부분).
 
 ### 직접 하기 ①: 저장소 받기
@@ -273,7 +274,7 @@ right_wheel_joint            Z         0.00     2.151      제한 없음
 
 ### Play 3 초 — 왼팔이 앞으로 굽음
 
-- 관절의 실제 각도는 90.0° 였음. 베이스는 제자리였고 방향만 0.1° 달라졌음.
+- 관절의 실제 각도는 90.0° 였음. 베이스는 제자리였음 (아래 코드 실행에서 6초 동안 이동 0.1 mm, 회전 0.00°).
 
 ### 코드로
 
