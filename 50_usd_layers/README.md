@@ -66,14 +66,14 @@ git pull
 ```text
 만든 곳: /home/내이름/nvidia-dli-lecture/work/booth_layers
   cup.usda                  1038 바이트
-  layout.usda               1277 바이트
-  rearrange.usda             863 바이트
+  layout.usda               1319 바이트
+  rearrange.usda             935 바이트
   scene.usda                 156 바이트
-  (불러오는 부스)         62225 바이트  ../booth/booth.usd
-  (불러오는 로봇)     112418461 바이트  ../pl2m/pl2m_scene.usd
+  (불러오는 부스)         62212 바이트  ../booth/booth.usd
+  (불러오는 로봇)     112418459 바이트  ../pl2m/pl2m_scene.usd
 ```
 
-- 새로 만든 넷은 다 합쳐 3.3 KB 임. 글자로 된 USD (`.usda`) 라 편집기로 열어 읽을 수 있음.
+- 새로 만든 넷은 다 합쳐 3.4 KB 임. 글자로 된 USD (`.usda`) 라 편집기로 열어 읽을 수 있음.
 - `--show cup.usda` 를 붙이면 그 파일의 내용을 화면에 냄.
 
 ## 3. 컵: 참조와 Variant
@@ -292,7 +292,7 @@ def Xform "pl2m" (
 ```
 
 ```text
-연 파일: scene.usda  (0.08초)
+연 파일: scene.usda  (0.09초)
 Prim 19개 (payload 를 불러오지 않음)
   cup_pink    색 pink    자리 (7.74, -1.72, 0.795)   자리를 적은 파일: rearrange.usda > layout.usda
 ```
@@ -300,11 +300,11 @@ Prim 19개 (payload 를 불러오지 않음)
 | | payload 를 불러옴 | 불러오지 않음 |
 |---|---|---|
 | Prim | 770개 | 19개 |
-| 여는 데 | 0.18초 | 0.08초 |
+| 여는 데 | 0.18초 | 0.09초 |
 
 - payload 로 건 것은 열 때 불러올지 말지를 고를 수 있음. 참조로 건 컵은 늘 불러옴.
 - 불러오지 않아도 컵의 자리와 색은 읽고 고칠 수 있음. 배치만 손볼 때 부스와 로봇을 기다릴 필요가 없음.
-- 여는 시간은 둘 다 짧았음. 112 MB 인 로봇 파일도 여는 데는 0.1초임. USD 는 큰 배열을 쓸 때 읽기 때문임. 화면에 그려지기까지의 시간은 재지 않았음.
+- 여는 시간은 둘 다 짧았음. 112 MB 인 로봇 파일을 불러와도 여는 데는 0.18초임. USD 는 큰 배열을 쓸 때 읽기 때문임. 화면에 그려지기까지의 시간은 재지 않았음.
 
 ### 고치는 동안 본 실패
 
