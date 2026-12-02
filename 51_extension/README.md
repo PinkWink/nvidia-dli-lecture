@@ -179,7 +179,8 @@ def on_shutdown(self):
 def move_cup(prim, x, y):
     place = prim.GetAttribute("xformOp:translate")
     before = place.Get()
-    omni.kit.commands.execute("ChangeProperty", prop_path=Sdf.Path(place.GetPath()), value=Gf.Vec3d(x, y, before[2]), prev=before)
+    omni.kit.commands.execute("ChangeProperty", prop_path=Sdf.Path(place.GetPath()),
+                              value=Gf.Vec3d(x, y, before[2]), prev=before)
 ```
 
 - 값을 바로 적지(`place.Set(...)`) 않고 명령으로 실행함. 명령은 무엇을 무엇으로 바꿨는지를 기억하므로 되돌릴 수 있음.
