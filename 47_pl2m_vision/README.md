@@ -218,6 +218,7 @@ ros2 launch 45_pl2m_dock/dock.launch.py
 source /opt/ros/jazzy/setup.bash
 source ~/pinklab_robotworld2026/install/setup.bash
 cd ~/nvidia-dli-lecture
+~/yolo_venv/bin/pip install pyyaml lark
 ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --print
 ```
 
@@ -226,6 +227,7 @@ cd ~/nvidia-dli-lecture
 ```
 
 - YOLO 가 든 가상환경의 파이썬으로 실행함. ROS 2 는 그 터미널에서 `source` 해 두면 같이 쓸 수 있음.
+- `pip install` 줄은 한 번만 필요함. ROS 2 의 파이썬 부분(`rclpy`)이 `yaml` · `lark` 를 쓰는데 28강의 가상환경에는 없음. 없으면 `ModuleNotFoundError: No module named 'yaml'` 로 멈춤.
 - 컵 셋을 점수 0.89 ~ 0.91 로 찾았음. 한 장에 19 ms 걸림.
 - 자리는 로봇 기준임. 파란 컵이 정면 0.51 m, 분홍 컵이 왼쪽 15 cm, 노란 컵이 오른쪽 15 cm 에 있다고 나옴.
 

@@ -64,6 +64,7 @@ git pull
 ### TensorRT 패키지
 
 ```bash
+~/yolo_venv/bin/pip install tensorrt "nvidia-modelopt[onnx]>=0.44"
 ~/yolo_venv/bin/python -c "import tensorrt; print(tensorrt.__version__)"
 ```
 
@@ -71,7 +72,9 @@ git pull
 10.16.1.11
 ```
 
-- 강의 PC 의 가상환경에 설치돼 있는 버전임. 없다면 `~/yolo_venv/bin/pip install tensorrt` 로 설치함. 새 환경에서 설치해 보지는 않았음.
+- 위 출력은 이 문서의 수치를 잴 때 강의 PC 에 설치돼 있던 버전임.
+- 2026-12-02 에 새 환경에서 `pip install tensorrt` 를 하니 11.5.0.63 이 설치됨 (처음에는 약 8분 걸림. 내려받는 양이 큼). TensorRT 11 에서는 FP16 엔진을 만들 때 `nvidia-modelopt` 도 필요함. ultralytics 가 스스로 설치하려 하지만 강의 PC 에서는 실패해 (`No matching distribution found for torch==2.15.0+cu132`) `No module named 'modelopt'` 로 내보내기가 멈춤. 위처럼 직접 설치하면 됨.
+- 11.5 로 다시 잰 값은 이 문서의 수치와 조금 다름 (작은 모델 추론 2.53 → 0.50 ms, mAP50 은 네 형식 모두 0.996).
 
 ## 3. 바꾸고 견주기
 

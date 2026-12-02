@@ -147,6 +147,8 @@ python3 48_pl2m_find_pick/find_pick.py --cup cup_yellow
 
 ```bash
 ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --start drinks --docked     # 터미널 1 을 이렇게 다시 띄움
+python3 41_pl2m_ros2/trajectory_server.py &                                    # 궤적 서버와 MoveIt 도 다시 띄움
+ros2 launch 42_pl2m_moveit/moveit.launch.py rviz:=false
 python3 48_pl2m_find_pick/reach_map.py                                         # 터미널 7
 ```
 
@@ -160,6 +162,7 @@ python3 48_pl2m_find_pick/reach_map.py                                         #
 ```
 
 - 컵이 로봇 기준 어느 자리에 있다고 하고, 강의 46 의 "집기 전 확인" 을 MoveIt 에 물어봄. 팔은 움직이지 않음.
+- 2절에서 띄운 것을 모두 끄고, 시뮬레이터를 띄운 다음 궤적 서버와 MoveIt 을 다시 띄움. 시뮬레이터만 다시 띄우면 돌고 있던 MoveIt 아래에서 시뮬레이션 시간이 0 으로 돌아가, 결과가 거의 비어 나옴 (오른팔은 닿는 자리가 하나도 없었음).
 - 운반 자세에서 컵을 거쳐 접근 시작 자리까지 직선으로 이어지면 `O` 임.
 - 컵을 아무 데나 놓으려면 먼저 어디까지 집을 수 있는지 알아야 함.
 
