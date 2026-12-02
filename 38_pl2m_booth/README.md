@@ -42,7 +42,7 @@ git pull
 ### 실행 결과
 
 ```text
-MuJoCo 장면 파일: /home/pw/nvidia-dli-lecture/work/booth/booth.xml
+MuJoCo 장면 파일: /home/student/nvidia-dli-lecture/work/booth/booth.xml
 도형 393개: box 155, capsule 120, sphere 45, cylinder 39, plane 31, mesh 3
 그중 라이다 · 카메라에 보이는 것(group 0) 293개, 장식(group 2) 100개
 묶음(body) 25개, 재질 61개 (그림 재질 32개), 카메라 7개, 조명 7개
@@ -65,7 +65,7 @@ MuJoCo 장면 파일: /home/pw/nvidia-dli-lecture/work/booth/booth.xml
 ### 좌표는 그대로
 
 - MuJoCo 와 Isaac Sim 은 둘 다 위쪽이 Z, 단위가 미터임. 숫자를 바꾸지 않고 그대로 씀.
-- 부스는 X 0 ~ 9 m, Y −6 ~ 0 m 에 놓임. 큰 통로가 +X 쪽, 주 출입구가 −Y 쪽임.
+- 부스는 X 0 ~ 9 m, Y -6 ~ 0 m 에 놓임. 큰 통로가 +X 쪽, 주 출입구가 -Y 쪽임.
 
 ### 무엇을 무엇으로
 
@@ -121,13 +121,14 @@ if name.startswith("booth_floor"):                # 부스 바닥판: 상자 대
 옮긴 도형: box 155, capsule 120, sphere 45, cylinder 39, plane 30, mesh 3, 옮기지 않음 1
 재질 61개, 카메라 7개, 충돌체 290개
 조명 30개 (등기구 12 · 위의 큰 조명 1 · 안쪽 조명 7 · 분홍빛 5 · LED 줄 5)
-장면 저장: /home/pw/nvidia-dli-lecture/work/booth/booth.usd
-사진 저장: /home/pw/nvidia-dli-lecture/work/booth/photos/booth_bird1.png
+장면 저장: /home/student/nvidia-dli-lecture/work/booth/booth.usd
+사진 저장: /home/student/nvidia-dli-lecture/work/booth/photos/booth_bird1.png
 ...
-사진 저장: /home/pw/nvidia-dli-lecture/work/booth/photos/booth_top.png
+사진 저장: /home/student/nvidia-dli-lecture/work/booth/photos/booth_top.png
 ```
 
 - 도형 393개 중 392개를 옮겼음.
+- `/home/student` 는 강의 PC 의 홈 폴더임. 각자의 홈 폴더가 그 자리에 나옴.
 
 ### MuJoCo 와 나란히
 
@@ -256,7 +257,7 @@ if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 
 ~/isaacsim/python.sh 38_pl2m_booth/make_booth.py --robot --gui
 ```
 
-- 강의 37 의 `import_pl2m` 으로 로봇을 가져와 상담 테이블 둘 사이 (5.3, −3.2) 에 놓음.
+- 강의 37 의 `import_pl2m` 으로 로봇을 가져와 상담 테이블 둘 사이 (5.3, -3.2) 에 놓음.
 - 음료대 위에 컵 세 개를 놓음. 지름 5 cm, 높이 9 cm, 200 g 의 원기둥임. 무게는 내용물이 든 컵으로 보고 가정한 값이고, 원본은 100 g 임.
 - 로봇 자리와 컵 자리는 원본의 로봇용 설정(`worlds/booth.yaml`)의 값임.
 
@@ -291,7 +292,7 @@ if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 
 
 - `--gui` 로 띄워 Stage 의 `Booth > Cameras` 에서 카메라를 골라 설계 시점으로 보기.
 - `Booth > People` 의 사람 하나를 골라 Translate 로 옮겨 보기.
-- `SPAWN` 값을 바꿔 로봇을 음료대 앞 (7.65, −2.82) 에 놓아 보기.
+- `SPAWN` 값을 바꿔 로봇을 음료대 앞 (7.65, -2.82) 에 놓아 보기.
 - `LAMP` · `KEY` · `DOWN` 값을 바꿔 조명의 밝기를 바꿔 보기. `PINK` 를 다른 색으로 바꿔 보기.
 
 ## 9. 정리
