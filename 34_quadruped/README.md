@@ -22,7 +22,7 @@
 | 관측 | 4 | 6 | 48 |
 | 행동 | 1 | 1 | 12 |
 | 보상 항 | 5 | 5 | 11 |
-| 학습 시간 (창 없이) | 36초 | 7분 54초 | 2분 54초 |
+| 학습 시간 (창 없이) | 37초 | 8분 18초 | 3분 3초 |
 | 과제 코드 | 생성기 | 직접 적음 | Isaac Lab 에 들어 있음 |
 
 - 숫자는 커졌지만 흐름은 같음: 학습 → 곡선 → 재생.
@@ -133,14 +133,14 @@ cd ~/IsaacLab
 ### 학습이 끝났을 때
 
 ```text
-                       Computation: 173521 steps/s (collection: 0.514s, learning 0.052s)
+                       Computation: 164347 steps/s (collection: 0.545s, learning 0.053s)
                        Mean reward: 21.24
                Mean episode length: 982.10
                    Total timesteps: 29491200
-Training time: 174.28 seconds
+Training time: 182.66 seconds
 ```
 
-- 강의 PC(RTX 5060 Ti 16 GB): 300번에 2분 54초.
+- 강의 PC(RTX 5060 Ti 16 GB): 300번에 3분 3초.
 - 에피소드 길이 982(최대 1,000): 거의 넘어지지 않고 20초를 버팀.
 
 ### 얼마나 걸은 것인가
@@ -210,7 +210,7 @@ ls logs/rsl_rl/anymal_c_flat/
 ```
 
 ```text
-2026-11-20_11-09-35
+2026-12-02_23-14-01
 ```
 
 - 300번 학습한 폴더의 이름을 확인함. 내 PC 에서는 날짜와 시각이 다름.
@@ -218,7 +218,7 @@ ls logs/rsl_rl/anymal_c_flat/
 ### 재생 명령
 
 ```bash
-./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/play.py --task Isaac-Velocity-Flat-Anymal-C-Play-v0 --num_envs 32 --load_run 2026-11-20_11-09-35
+./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/play.py --task Isaac-Velocity-Flat-Anymal-C-Play-v0 --num_envs 32 --load_run 2026-12-02_23-14-01
 ```
 
 - `--load_run` 에 위에서 본 폴더 이름을 넣음.
@@ -238,7 +238,7 @@ ls logs/rsl_rl/anymal_c_flat/
 ### 내보낸 정책
 
 ```bash
-ls logs/rsl_rl/anymal_c_flat/2026-11-20_11-09-35/exported
+ls logs/rsl_rl/anymal_c_flat/2026-12-02_23-14-01/exported
 ```
 
 ```text
@@ -247,11 +247,10 @@ policy.onnx  policy.pt
 
 - 재생하면 정책이 두 가지 형식으로 저장됨. 학습 환경 밖(예: 실물 로봇의 컴퓨터)에서 불러 쓰는 파일임.
 
-### 화면 그림에 대해
+### 영상에서
 
-- 4 · 5절의 화면과 움직이는 그림은 2026년 10월에 강의 PC 에서 같은 과제 · 같은 명령으로 찍은 것임.
-- 표와 숫자, 학습 곡선은 2026년 11월 20일에 다시 학습한 결과임.
-- 그날 재생은 정책을 불러 `exported` 폴더가 만들어지는 것까지 확인했고, 4절의 창을 띄운 학습은 다시 실행하지 않았음.
+- 이 문서의 내용은 모두 2026년 12월 2일에 강의 PC 에서 다시 실행했음: 300번 학습, 창을 띄운 30번 학습, 재생.
+- 시드가 같아서 학습 숫자는 앞선 실행과 같게 나왔고, 시간만 조금 다름.
 
 ## 6. 해 볼 것
 
