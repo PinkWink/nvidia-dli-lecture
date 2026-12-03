@@ -35,7 +35,9 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p use_sim_time:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 launch nav2_bringup localization_launch.py map:=$HOME/nvidia-dli-lecture/work/pink_city/pink_city_map.yaml params_file:=$HOME/nvidia-dli-lecture/18_pinky_nav2/nav2_params.yaml use_sim_time:=True
+ros2 launch nav2_bringup localization_launch.py \
+    map:=$HOME/nvidia-dli-lecture/work/pink_city/pink_city_map.yaml \
+    params_file:=$HOME/nvidia-dli-lecture/18_pinky_nav2/nav2_params.yaml use_sim_time:=True
 ```
 
 - Nav2 중에서 위치 추정 부분만 켬. 경로 계획 · 제어는 켜지 않음 (운전은 우리 노드가 함).

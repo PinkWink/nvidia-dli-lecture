@@ -41,7 +41,9 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p use_sim_time:
 ```bash
 source /opt/ros/jazzy/setup.bash
 source ~/pinky_pro/install/setup.bash
-ros2 launch pinky_navigation bringup_launch.xml map:=$HOME/nvidia-dli-lecture/work/pink_city/pink_city_map.yaml params_file:=$HOME/nvidia-dli-lecture/18_pinky_nav2/nav2_params.yaml use_sim_time:=True
+ros2 launch pinky_navigation bringup_launch.xml \
+    map:=$HOME/nvidia-dli-lecture/work/pink_city/pink_city_map.yaml \
+    params_file:=$HOME/nvidia-dli-lecture/18_pinky_nav2/nav2_params.yaml use_sim_time:=True
 ```
 
 - `Managed nodes are active` 가 두 번(localization · navigation) 나오면 준비된 것임.
@@ -64,7 +66,8 @@ rviz2 -d ~/nvidia-dli-lecture/18_pinky_nav2/rviz/nav2.rviz --ros-args -p use_sim
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: -2.1}, orientation: {w: 1.0}}}}"
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+    "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: -2.1}, orientation: {w: 1.0}}}}"
 ```
 
 ```text
@@ -74,7 +77,8 @@ Goal finished with status: SUCCEEDED
 - 출발점으로 돌아오기:
 
 ```bash
-ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}"
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+    "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}"
 ```
 
 - 지도 좌표 = 출발점이 (0, 0), 로봇이 처음 보던 방향이 +x 임. 도시 좌표 (X, Y) 는 지도 좌표 (Y + 0.5, −X − 1.05) 가 됨.

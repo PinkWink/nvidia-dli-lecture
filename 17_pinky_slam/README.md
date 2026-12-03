@@ -32,7 +32,8 @@ ros2 run robot_state_publisher robot_state_publisher --ros-args -p use_sim_time:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 launch slam_toolbox online_async_launch.py slam_params_file:=$HOME/nvidia-dli-lecture/17_pinky_slam/mapper_params.yaml use_sim_time:=true
+ros2 launch slam_toolbox online_async_launch.py \
+    slam_params_file:=$HOME/nvidia-dli-lecture/17_pinky_slam/mapper_params.yaml use_sim_time:=true
 ```
 
 ## 5. 터미널 4: RViz2

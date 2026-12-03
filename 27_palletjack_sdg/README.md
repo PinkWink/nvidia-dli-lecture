@@ -68,7 +68,8 @@ git pull
 ### 방해물이 없는 창고 100장
 
 ```bash
-~/isaacsim/python.sh 27_palletjack_sdg/make_dataset.py --count 100 --plain --seed 1 --out work/palletjack_dataset/plain
+~/isaacsim/python.sh 27_palletjack_sdg/make_dataset.py --count 100 --plain --seed 1 \
+    --out work/palletjack_dataset/plain
 ```
 
 ```text
