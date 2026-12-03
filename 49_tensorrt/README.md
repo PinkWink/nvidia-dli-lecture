@@ -10,7 +10,7 @@
 
 ### 이번 강의의 결과
 
-- 강의 47 에서 학습한 컵 찾는 모델을 TensorRT 엔진으로 바꿨음. 영상 한 장의 추론이 2.51 ms 에서 0.52 ms 로 줄었음. 정확도(mAP50)는 같음.
+- 강의 47 에서 학습한 컵 찾는 모델을 TensorRT 엔진으로 바꿨음. 영상 한 장의 추론이 2.49 ms 에서 0.51 ms 로 줄었음. 정확도(mAP50)는 같음.
 - 그런데 로봇의 컵 찾는 노드에서는 한 장에 19 ms 걸리던 것이 18 ms 가 됐음. 이 강의는 그 차이가 어디서 오는지를 재 봄.
 
 ### TensorRT 가 하는 일
@@ -64,7 +64,7 @@ git pull
 ### TensorRT 패키지
 
 ```bash
-~/yolo_venv/bin/pip install tensorrt "nvidia-modelopt[onnx]>=0.44"
+~/yolo_venv/bin/pip install tensorrt "nvidia-modelopt[onnx]>=0.44" nvidia-curand
 ~/yolo_venv/bin/python -c "import tensorrt; print(tensorrt.__version__)"
 ```
 
@@ -72,7 +72,9 @@ git pull
 11.5.0.63
 ```
 
-- 여기서는 `pip install tensorrt` 로 11.5.0.63 이 설치됨. 녹화에서는 내려받은 파일이 대부분 캐시에 있어 23초 걸렸음. 앞서 처음 설치할 때는 약 8분 걸렸음 (내려받는 양이 큼). TensorRT 11 에서는 FP16 엔진을 만들 때 `nvidia-modelopt` 도 필요함. ultralytics 가 스스로 설치하려 하지만 강의 PC 에서는 실패해 (`No matching distribution found for torch==2.15.0+cu132`) `No module named 'modelopt'` 로 내보내기가 멈춤. 위처럼 직접 설치하면 됨.
+- 여기서는 `pip install tensorrt` 로 11.5.0.63 이 설치됨. 녹화에서는 내려받은 파일이 캐시에 있어 11초 걸렸음. 앞서 처음 설치할 때는 약 8분 걸렸음 (내려받는 양이 큼). TensorRT 11 에서는 FP16 엔진을 만들 때 `nvidia-modelopt` 도 필요함. ultralytics 가 스스로 설치하려 하지만 강의 PC 에서는 실패해 (`No matching distribution found for torch==2.15.0+cu132`) `No module named 'modelopt'` 로 내보내기가 멈춤. 위처럼 직접 설치하면 됨.
+- `nvidia-curand` 는 ONNX Runtime 이 GPU 로 도는 데 필요함. ultralytics 가 ONNX 를 처음 쓸 때 설치하는 `onnxruntime-gpu` 1.30 은 `libcurand.so.10` 을 찾지 못하면 `CUDAExecutionProvider` 를 빼고 말없이 CPU 로 돎. 그렇게 돈 앞선 실행에서는 3절 표의 ONNX Runtime 추론이 9.96 ms (큰 모델 68.47 ms) 였음.
+- 확인은 3절의 출력에서 함. `Using ONNX Runtime 1.30.0 with CUDAExecutionProvider` 가 나오면 GPU 로 도는 것임. `with CPUExecutionProvider` 면 CPU 로 도는 것임.
 
 ## 3. 바꾸고 견주기
 
@@ -84,16 +86,16 @@ git pull
 
 ```text
 형식              파일                    크기 [MB]   만드는 데 [s]   mAP50  mAP50-95   추론 [ms]   전체 [ms]
-PyTorch           best.pt                     5.5             0    0.996     0.901       2.51       3.25
-ONNX Runtime      best.onnx                  10.7             1    0.996     0.900       9.96      11.61
-TensorRT FP32     best_fp32.engine           11.7            11    0.996     0.901       0.96       1.69
-TensorRT FP16     best_fp16.engine            7.4            12    0.996     0.897       0.52       1.24
+PyTorch           best.pt                     5.5             0    0.996     0.898       2.49       3.25
+ONNX Runtime      best.onnx                  10.7             1    0.996     0.898       2.42       3.17
+TensorRT FP32     best_fp32.engine           11.7            11    0.996     0.898       0.97       1.68
+TensorRT FP16     best_fp16.engine            7.3            12    0.996     0.897       0.51       1.26
 ```
 
 - 결과는 `work/cup_engines/cups/` 에 생김. 엔진 하나를 만드는 데 11 ~ 12초 걸렸음.
-- 추론은 FP32 엔진이 2.6배, FP16 엔진이 4.8배 빠름. mAP50 은 넷 다 0.996 임.
+- 추론은 FP32 엔진이 2.6배, FP16 엔진이 4.9배 빠름. mAP50 은 넷 다 0.996 임.
 - "전체" 는 전처리와 후처리를 더한 것임. 그 둘은 형식을 바꿔도 그대로라 전체로는 2.6배임.
-- 이 녹화에서 ONNX Runtime 은 GPU 를 쓰지 못하고 CPU 로 돌았음. `libcurand.so.10` 을 찾지 못해 `CUDAExecutionProvider` 가 빠졌고, 출력에 `Using ONNX Runtime 1.30.0 with CPUExecutionProvider` 가 나옴. 그래서 ONNX Runtime 줄만 PyTorch 보다 느림. GPU 로 돈 앞선 실행에서는 2.42 ms 였음.
+- ONNX Runtime 도 GPU 로 돌았음 (`CUDAExecutionProvider`). 추론은 2.42 ms 로 PyTorch 와 비슷함. 뚜렷이 빨라지는 것은 TensorRT 엔진으로 만들었을 때임.
 
 ### 코드: 내보내기
 
@@ -121,11 +123,11 @@ speed = result.speed                                                       # 한
 | | FP32 | FP16 |
 |---|---|---|
 | 숫자 하나 | 32비트 | 16비트 |
-| 엔진의 크기 | 11.7 MB | 7.4 MB |
+| 엔진의 크기 | 11.7 MB | 7.3 MB |
 | mAP50 | 0.996 | 0.996 |
-| mAP50-95 | 0.901 | 0.897 |
+| mAP50-95 | 0.898 | 0.897 |
 
-- 숫자를 절반의 비트로 줄였는데 mAP50 은 그대로임. 더 엄격한 mAP50-95 는 0.004 내려갔음. TensorRT 10.16 으로 돌린 앞선 실행에서는 0.005 내려갔음.
+- 숫자를 절반의 비트로 줄였는데 mAP50 은 그대로임. 더 엄격한 mAP50-95 는 0.001 내려갔음. 5절의 큰 모델은 0.004 내려갔음. 앞선 실행들에서는 작은 모델도 0.004 ~ 0.005 내려갔음.
 - 로봇에서의 컵의 자리는 4절에서 다시 견줌.
 
 ## 4. 로봇에서 재 보기
@@ -188,8 +190,8 @@ source ~/pinklab_robotworld2026/install/setup.bash
 | | 3절 (모델만) | 4절 (로봇의 노드) |
 |---|---|---|
 | GPU 를 쓰는 것 | 이 모델 하나 | 이 모델 + Isaac Sim |
-| PyTorch 추론 | 2.51 ms | 8.1 ms |
-| FP16 추론 | 0.52 ms | 3.7 ms |
+| PyTorch 추론 | 2.49 ms | 8.1 ms |
+| FP16 추론 | 0.51 ms | 3.7 ms |
 
 - 3절은 GPU 를 혼자 쓰며 잰 것이고, 4절은 Isaac Sim 이 같은 GPU 로 장면을 그리는 중에 잰 것임.
 - 실제 로봇에는 시뮬레이터가 없으므로 3절에 가까울 것임. 로봇의 컴퓨터에서 재 보지는 않았음.
@@ -230,14 +232,14 @@ YOLO11m summary (fused): 125 layers, 20,032,345 parameters, 0 gradients, 67.8 GF
 
 ```text
 형식              파일                    크기 [MB]   만드는 데 [s]   mAP50  mAP50-95   추론 [ms]   전체 [ms]
-PyTorch           best.pt                    40.5             0    0.997     0.921       9.31      10.11
-ONNX Runtime      best.onnx                  80.4             1    0.997     0.921      68.47      71.16
-TensorRT FP32     best_fp32.engine           82.5            14    0.997     0.921       4.94       5.69
-TensorRT FP16     best_fp16.engine           42.4            15    0.997     0.917       1.71       2.43
+PyTorch           best.pt                    40.5             0    0.996     0.922       9.32      10.10
+ONNX Runtime      best.onnx                  80.4             1    0.996     0.922       7.85       8.65
+TensorRT FP32     best_fp32.engine           82.4            14    0.996     0.922       4.94       5.65
+TensorRT FP16     best_fp16.engine           42.5            15    0.996     0.918       1.72       2.42
 ```
 
-- 추론이 9.31 ms 에서 1.71 ms 로 5.4배 빨라짐. FP16 으로 돌린 큰 모델이 PyTorch 로 돌린 작은 모델(2.51 ms)보다 빠름.
-- ONNX Runtime 줄은 여기서도 CPU 로 돈 값임 (3절).
+- 추론이 9.32 ms 에서 1.72 ms 로 5.4배 빨라짐. FP16 으로 돌린 큰 모델이 PyTorch 로 돌린 작은 모델(2.49 ms)보다 빠름.
+- mAP50 은 넷 다 0.996 임. mAP50-95 는 FP16 에서 0.004 내려갔음 (0.922 → 0.918). ONNX Runtime 은 7.85 ms 로 PyTorch 보다 조금 빠름.
 
 ### 로봇에서
 
@@ -249,7 +251,7 @@ TensorRT FP16     best_fp16.engine           42.4            15    0.997     0.9
 
 - 큰 모델은 추론이 한 장의 대부분이라, 엔진으로 바꾸면 전체가 8.0 ms 줄어듦.
 - FP16 엔진으로는 큰 모델과 작은 모델의 차이가 1.2 ms 임. 엔진으로 바꾸면 같은 시간에 더 큰 모델을 쓸 수 있음.
-- 이 컵 세 개에는 작은 모델로도 mAP50 이 0.996 이라 큰 모델이 필요하지 않음. 물체가 많고 어려운 일에서 쓸 수 있는 여유임.
+- 이 컵 세 개에는 작은 모델로도 mAP50 이 0.996 이라 (큰 모델과 같음) 큰 모델이 필요하지 않음. 물체가 많고 어려운 일에서 쓸 수 있는 여유임.
 
 ## 6. 필요한 만큼인가
 
@@ -284,7 +286,7 @@ TensorRT FP16     best_fp16.engine           42.4            15    0.997     0.9
 ### 기억할 것
 
 - TensorRT 엔진은 그 GPU 에 맞춰 미리 짜 둔 계산임. 학습한 모델을 ONNX 를 거쳐 엔진으로 바꿈.
-- FP16 엔진은 추론이 4.8 ~ 5.4배 빠르고 정확도는 거의 같았음.
+- FP16 엔진은 추론이 4.9 ~ 5.4배 빠르고 정확도는 거의 같았음.
 - 로봇의 노드에서는 추론이 전체의 일부임. 단계별로 재야 어디를 줄일지 보임.
 - 빨라진 것이 쓸모 있는지는 카메라의 속도와 임무의 시간에 견줘 봄.
 
@@ -292,7 +294,6 @@ TensorRT FP16     best_fp16.engine           42.4            15    0.997     0.9
 
 - INT8 은 다루지 않았음. ultralytics 의 `int8=True` 로 내보내면 강의 PC (RTX 5060 Ti, TensorRT 10.16.1) 에서 엔진을 만들다 `Error Code 10: Internal Error (Could not find any implementation for node ...)` 로 실패했음. TensorRT 11.5 로 다시 해 보지는 않았음.
 - 엔진으로 바꾸면 후처리 시간이 늘어난 까닭을 확인하지 않았음.
-- 녹화에서 ONNX Runtime 이 GPU 를 쓰지 못한 것(`libcurand.so.10`)은 고치지 않았음. ONNX Runtime 의 숫자는 CPU 의 값임.
 - 컵의 자리와 참값의 거리는 녹화 바로 뒤에 화면 없이 따로 잰 값임. 영상에는 그 측정이 나오지 않음.
 - 로봇에 싣는 컴퓨터(Jetson 등)에서는 재지 않았음. 속도의 숫자는 강의 PC 한 대의 값임.
 - Isaac ROS 의 TensorRT 노드는 쓰지 않았음.
