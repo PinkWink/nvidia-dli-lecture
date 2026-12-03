@@ -54,7 +54,8 @@ MuJoCo 장면 파일: /home/student/nvidia-dli-lecture/work/booth/booth.xml
 ### 도형 하나는 이렇게 적혀 있음
 
 ```xml
-<geom name="thigh_173" material="col_2b3a55" type="capsule" fromto="-0.05 0 0.52 0.35 0 0.52" size="0.075" group="0" contype="0" conaffinity="0" />
+<geom name="thigh_173" material="col_2b3a55" type="capsule" fromto="-0.05 0 0.52 0.35 0 0.52"
+      size="0.075" group="0" contype="0" conaffinity="0" />
 ```
 
 - 앉아 있는 손님의 허벅지임. 두 점(`fromto`)을 잇는 반지름 7.5 cm 의 캡슐.

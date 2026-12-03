@@ -185,7 +185,8 @@ Training time: 182.66 seconds
 ### 30번만 학습
 
 ```bash
-./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Velocity-Flat-Anymal-C-v0 --max_iterations 30 --run_name gui
+./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Velocity-Flat-Anymal-C-v0 \
+    --max_iterations 30 --run_name gui
 ```
 
 - `--headless` 를 빼면 창이 뜸. `--max_iterations 30` 으로 30번만 함.
@@ -218,7 +219,8 @@ ls logs/rsl_rl/anymal_c_flat/
 ### 재생 명령
 
 ```bash
-./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/play.py --task Isaac-Velocity-Flat-Anymal-C-Play-v0 --num_envs 32 --load_run 2026-12-02_23-14-01
+./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/play.py --task Isaac-Velocity-Flat-Anymal-C-Play-v0 \
+    --num_envs 32 --load_run 2026-12-02_23-14-01
 ```
 
 - `--load_run` 에 위에서 본 폴더 이름을 넣음.

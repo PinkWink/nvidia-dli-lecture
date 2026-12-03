@@ -102,7 +102,8 @@ TensorRT FP16     best_fp16.engine            7.3            12    0.996     0.8
 ```python
 if kind == "onnx":
     return YOLO(source).export(format="onnx", imgsz=SIZE, simplify=True), time.time() - started
-made = YOLO(source).export(format="engine", imgsz=SIZE, device=0, half=(kind == "fp16"))     # ONNX 를 거쳐 TensorRT 엔진으로
+# ONNX 를 거쳐 TensorRT 엔진으로
+made = YOLO(source).export(format="engine", imgsz=SIZE, device=0, half=(kind == "fp16"))
 ```
 
 - `format="engine"` 이 TensorRT 엔진임. `half=True` 면 FP16 으로 만듦.
@@ -111,8 +112,9 @@ made = YOLO(source).export(format="engine", imgsz=SIZE, device=0, half=(kind == 
 ### 코드: 같은 조건으로 재기
 
 ```python
-result = YOLO(file, task="detect").val(data=test_data(), imgsz=SIZE, batch=1, rect=False, device=0, verbose=False, plots=False, ...)
-speed = result.speed                                                       # 한 장에 걸린 시간 [ms]: 전처리 · 추론 · 후처리
+result = YOLO(file, task="detect").val(data=test_data(), imgsz=SIZE, batch=1, rect=False,
+                                       device=0, verbose=False, plots=False, ...)
+speed = result.speed     # 한 장에 걸린 시간 [ms]: 전처리 · 추론 · 후처리
 ```
 
 - 영상은 한 장씩 넣음 (`batch=1`). 로봇의 카메라가 한 장씩 내기 때문임.
@@ -213,7 +215,8 @@ source ~/pinklab_robotworld2026/install/setup.bash
 ### 터미널: 큰 모델로 학습
 
 ```bash
-~/yolo_venv/bin/yolo detect train data=work/cup_yolo/data.yaml model=yolo11m.pt epochs=40 imgsz=640 project=$PWD/work/cup_train name=cups_m
+~/yolo_venv/bin/yolo detect train data=work/cup_yolo/data.yaml model=yolo11m.pt epochs=40 imgsz=640 \
+    project=$PWD/work/cup_train name=cups_m
 ```
 
 ```text

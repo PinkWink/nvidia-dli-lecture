@@ -93,7 +93,8 @@ arm_speed = self.arm_speed_command
 
 ```bash
 cd ~/nvidia-dli-lecture
-~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 --delay 40 --sensor_noise --checkpoint work/pendulum_logs/내폴더/model_599.pt
+~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 \
+    --delay 40 --sensor_noise --checkpoint work/pendulum_logs/내폴더/model_599.pt
 ```
 
 - `--checkpoint` 에 강의 32 에서 학습한 정책을 넣음.
@@ -166,7 +167,8 @@ cd ~/nvidia-dli-lecture
 ### 중간 정책들: 지연 40 ms + 센서 잡음
 
 ```bash
-~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 --delay 40 --sensor_noise --checkpoint work/pendulum_logs/내폴더_realistic/model_500.pt
+~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 \
+    --delay 40 --sensor_noise --checkpoint work/pendulum_logs/내폴더_realistic/model_500.pt
 ```
 
 | 정책 | 선 진자 (256대 중) | 서는 데 걸린 시간 (평균) | 팔이 가장 멀리 간 각도 (평균 / 최대) |

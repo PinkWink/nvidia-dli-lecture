@@ -423,7 +423,8 @@ ros2_sync.json                        0 / 180         0.75       -0.7 ~ 0.7     
 ### 왜 그런가
 
 ```python
-if wire_effort:      # 이렇게 이으면 메시지의 effort 가 관절 힘으로 들어가, 중력 보상으로 넣은 힘을 덮어쓴다
+if wire_effort:      # 이렇게 이으면 메시지의 effort 가 관절 힘으로 들어가,
+                     # 중력 보상으로 넣은 힘을 덮어쓴다
     connects += [("SubscribeJointState.outputs:effortCommand", "ArticulationController.inputs:effortCommand")]
 ```
 

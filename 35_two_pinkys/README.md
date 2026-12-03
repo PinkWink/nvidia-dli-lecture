@@ -295,12 +295,14 @@ ros2 launch ~/nvidia-dli-lecture/35_two_pinkys/two_pinky_nav2.launch.py
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 action send_goal /pinky1/navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: -2.1}, orientation: {w: 1.0}}}}" &
-ros2 action send_goal /pinky2/navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}"
+ros2 action send_goal /pinky1/navigate_to_pose nav2_msgs/action/NavigateToPose \
+    "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: -2.1}, orientation: {w: 1.0}}}}" &
+ros2 action send_goal /pinky2/navigate_to_pose nav2_msgs/action/NavigateToPose \
+    "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}"
 ```
 
 - 액션 이름에도 네임스페이스가 붙음: `/pinky1/navigate_to_pose`.
-- 첫 줄 끝의 `&` 가 두 명령을 동시에 보냄. pinky1 은 pinky2 의 자리로, pinky2 는 pinky1 의 자리로 감.
+- 첫 명령 끝의 `&` 가 두 명령을 동시에 보냄. pinky1 은 pinky2 의 자리로, pinky2 는 pinky1 의 자리로 감.
 - RViz2 에서 하려면 각 창의 `Nav2 Goal` 로 찍음. 그 창의 로봇만 움직임.
 
 ### 결과

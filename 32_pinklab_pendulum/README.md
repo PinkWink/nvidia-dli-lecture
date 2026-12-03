@@ -227,7 +227,8 @@ configuration  model_v3_nodisc.usd
 ### 학습 중간의 정책들
 
 ```bash
-~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 --checkpoint work/pendulum_logs/내폴더/model_100.pt
+~/IsaacLab/isaaclab.sh -p 32_pinklab_pendulum/play.py --headless --num_envs 256 --seconds 8 \
+    --checkpoint work/pendulum_logs/내폴더/model_100.pt
 ```
 
 - 학습 중 100번마다 정책이 저장됨. `--checkpoint` 로 골라서 평가함.
