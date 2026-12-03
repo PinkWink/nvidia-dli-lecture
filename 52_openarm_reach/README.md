@@ -99,7 +99,8 @@ ranges=mdp.UniformPoseCommandCfg.Ranges(
 ### 터미널
 
 ```bash
-./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Reach-OpenArm-v0 --headless env.rewards.end_effector_orientation_tracking.weight=0.0
+./isaaclab.sh -p scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Reach-OpenArm-v0 --headless \
+    env.rewards.end_effector_orientation_tracking.weight=0.0
 ```
 
 - 명령줄 끝에 `env.` 로 시작하는 값을 적으면 과제의 설정을 그 값으로 바꿔서 돌림. 파일을 고치지 않아도 됨.
