@@ -33,7 +33,8 @@ git pull
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 run robot_state_publisher robot_state_publisher --ros-args -p use_sim_time:=true -p robot_description:="$(cat ~/nvidia-dli-lecture/work/pinky_description/urdf/pinky.urdf)"
+ros2 run robot_state_publisher robot_state_publisher --ros-args -p use_sim_time:=true \
+    -p robot_description:="$(cat ~/nvidia-dli-lecture/work/pinky_description/urdf/pinky.urdf)"
 ```
 
 ## 4. 터미널 3: Nav2 (지도 서버 · AMCL · 경로 계획 · 제어)
