@@ -51,7 +51,7 @@
 ### 터미널: 패키지
 
 ```bash
-~/yolo_venv/bin/pip install transformers accelerate
+~/yolo_venv/bin/pip install transformers accelerate scipy
 ~/yolo_venv/bin/python -c "import transformers; print(transformers.__version__)"
 ```
 
@@ -60,6 +60,7 @@
 ```
 
 - 강의 28 의 가상환경에 더함. 위 버전은 강의 PC 의 것임.
+- `scipy` 는 장면을 나누는 모델(OneFormer)을 올릴 때 필요함. 없으면 그 모델에서 `OneFormerLoss requires the scipy library` 로 멈춤.
 - 모델은 처음 부를 때 받아짐. 넷을 합쳐 5 GB 쯤임 (말로 묻는 모델이 4 GB).
 
 ### 터미널 1 · 2: 시뮬레이터
