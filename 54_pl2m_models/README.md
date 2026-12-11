@@ -22,7 +22,7 @@
 | 컵을 찾는 모델 | 직접 학습한 YOLO | 받아 쓰는 OWLv2 |
 | 준비 | 데이터 400장 + 학습 1분 | 없음. 이름을 글로 적음 |
 | 찾을 수 있는 것 | 학습한 세 가지 | 글로 적을 수 있는 것 |
-| 한 장에 | 18 ms | 552 ms |
+| 한 장에 | 18 ms | 825 ms |
 
 - 받아 쓰는 모델은 준비가 필요 없고 무엇이든 찾음. 대신 느리고, 엉뚱한 것을 찾기도 함. 얼마나 그런지를 재 봄.
 
@@ -95,10 +95,10 @@ cd ~/nvidia-dli-lecture
 ### 이름으로 찾기 (OWLv2)
 
 ```text
-[이름으로 찾기] 올리는 데 3.5초, 한 장에 552 ms.  찾은 것 5개
-  a pink cup     점수 0.40  bounding box (174, 344) ~ (221, 430)  →  로봇 기준 앞 0.512 · 왼쪽 +0.151 m  (참값과 3.1 mm)
+[이름으로 찾기] 올리는 데 4.0초, 한 장에 825 ms.  찾은 것 5개
+  a pink cup     점수 0.39  bounding box (175, 344) ~ (221, 430)  →  로봇 기준 앞 0.512 · 왼쪽 +0.151 m  (참값과 3.0 mm)
   a blue cup     점수 0.44  bounding box (299, 343) ~ (340, 430)  →  로봇 기준 앞 0.512 · 왼쪽 +0.000 m  (참값과 3.4 mm)
-  a yellow cup   점수 0.46  bounding box (419, 343) ~ (465, 430)  →  로봇 기준 앞 0.512 · 왼쪽 -0.151 m  (참값과 2.8 mm)
+  a yellow cup   점수 0.45  bounding box (419, 343) ~ (465, 430)  →  로봇 기준 앞 0.512 · 왼쪽 -0.151 m  (참값과 2.8 mm)
 ```
 
 - `"a pink cup"` 같은 말을 적어 주면 그것의 bounding box 를 줌. 컵 셋을 다 찾았음.
@@ -119,21 +119,21 @@ found = self.processor.image_processor.post_process_object_detection(self.model(
 ### 사진 한 장으로 거리 어림하기 (Depth Anything V2)
 
 ```text
-[영상 한 장으로 거리 어림하기] 올리는 데 0.5초, 한 장에 92 ms
-  깊이 영상과 견줌: 오차의 중앙값 12 %, 10 % 안에 든 픽셀 45 %
-  a pink cup     까지: 깊이 영상 0.488 m,  어림 0.514 m  (+2.6 cm)
-  a blue cup     까지: 깊이 영상 0.488 m,  어림 0.503 m  (+1.5 cm)
-  a yellow cup   까지: 깊이 영상 0.488 m,  어림 0.498 m  (+1.0 cm)
+[영상 한 장으로 거리 어림하기] 올리는 데 0.5초, 한 장에 116 ms
+  깊이 영상과 견줌: 오차의 중앙값 9 %, 10 % 안에 든 픽셀 53 %
+  a pink cup     까지: 깊이 영상 0.488 m,  어림 0.529 m  (+4.1 cm)
+  a blue cup     까지: 깊이 영상 0.488 m,  어림 0.519 m  (+3.1 cm)
+  a yellow cup   까지: 깊이 영상 0.488 m,  어림 0.516 m  (+2.8 cm)
 ```
 
-- 깊이 센서 없이 색 영상만 보고 픽셀마다 거리를 냄. 모양은 그럴듯하고 값은 12 % 쯤 어긋남 (다른 실행에서는 8 ~ 10 %).
-- 컵까지의 거리는 여기서 1.0 ~ 2.6 cm 틀림. 셋 가운데 하나가 컵을 집을 수 있는 여유(1.9 cm)를 넘음. 다른 실행에서는 +3.3 cm, -7.2 cm 까지 틀림.
+- 깊이 센서 없이 색 영상만 보고 픽셀마다 거리를 냄. 모양은 그럴듯하고 값은 9 % 쯤 어긋남 (다른 실행에서는 8 ~ 13 %).
+- 컵까지의 거리는 여기서 2.8 ~ 4.1 cm 틀림. 셋 모두 컵을 집을 수 있는 여유(1.9 cm)를 넘음. 다른 실행에서는 +0.5 cm 에서 -7.2 cm 까지 틀림.
 
 ### 픽셀마다 무엇인지 (OneFormer)
 
 ```text
-[픽셀마다 무엇인지] 올리는 데 2.4초, 한 장에 215 ms
-  table 31 %,  chair 29 %,  wall 19 %,  floor 17 %,  step, stair 3 %,  glass, drinking glass 2 %,  lamp 0 %
+[픽셀마다 무엇인지] 올리는 데 2.5초, 한 장에 215 ms
+  chair 29 %,  table 24 %,  wall 19 %,  floor 17 %,  bench 6 %,  step, stair 3 %,  glass, drinking glass 2 %
 ```
 
 - 150가지 이름 가운데 하나를 픽셀마다 붙임. 음료대를 `table`, 컵을 `glass` 라고 했음.
@@ -143,11 +143,11 @@ found = self.processor.image_processor.post_process_object_detection(self.model(
 ### 말로 묻기 (Qwen3-VL)
 
 ```text
-[말로 묻기] 올리는 데 6.0초
+[말로 묻기] 올리는 데 6.9초
   Q: How many cups are on the pink table? Answer with a number.
-  A: 0   (0.7초)
+  A: 0   (0.9초)
   Q: What colors are the cups on the table, from left to right?
-  A: Based on the image provided, the cups on the table are colored as follows, from left to right: - **Pink** - **Blue** - **Yellow** The table is pink, and the three cups are placed on it.   (1.1초)
+  A: Based on the image provided, the cups on the table are colored as follows, from left to right: - **Pink** - **Blue** - **Yellow**   (0.8초)
   Q: Is there a person in the image? Answer yes or no.
   A: yes   (0.2초)
 ```
@@ -175,7 +175,7 @@ found = self.processor.image_processor.post_process_object_detection(self.model(
 
 | 로봇이 선 자리 | 오차의 중앙값 | 컵까지의 거리에서 틀린 양 |
 |---|---|---|
-| 도킹한 자리 (컵까지 0.5 m) | 8 ~ 12 % | -7.2 ~ +3.3 cm |
+| 도킹한 자리 (컵까지 0.5 m) | 8 ~ 13 % | -7.2 ~ +4.1 cm |
 | Nav2 의 목적지 (컵까지 1.1 m) | 20 ~ 23 % | -14 ~ -32 cm |
 
 - 1 m 넘게 떨어지면 20 % 넘게 틀림. 실제보다 가깝다고 봄.
@@ -185,10 +185,10 @@ found = self.processor.image_processor.post_process_object_detection(self.model(
 
 | 모델 | 올리는 데 | 한 장에 |
 |---|---|---|
-| 이름으로 찾기 | 3.5초 | 552 ms |
-| 거리 어림 | 0.5초 | 92 ms |
-| 픽셀마다 무엇인지 | 2.4초 | 215 ms |
-| 말로 묻기 | 6.0초 | 0.2 ~ 1.1초 (답의 길이에 따라) |
+| 이름으로 찾기 | 4.0초 | 825 ms |
+| 거리 어림 | 0.5초 | 116 ms |
+| 픽셀마다 무엇인지 | 2.5초 | 215 ms |
+| 말로 묻기 | 6.9초 | 0.2 ~ 0.9초 (답의 길이에 따라) |
 
 - 시뮬레이터가 같은 GPU 를 쓰는 중에 잰 것임. 모델을 이미 받아 둔 뒤의 값임. PC 가 다른 일을 함께 하고 있으면 이보다 오래 걸림.
 - 이름으로 찾기는 1초에 두 장쯤임. 움직이면서 보기에는 느려서, 서서 보고 움직이기를 되풀이하는 식으로 씀.
@@ -242,7 +242,7 @@ if distance <= args.stop + 0.03:
 robot.drive(min((distance - args.stop) * 0.5, STEP_LIMIT))       # 남은 거리의 절반만 간다
 ```
 
-- 움직이는 동안에는 보지 않음. 한 장에 0.5초쯤 걸리므로, 서서 보고 조금 움직이고 다시 봄.
+- 움직이는 동안에는 보지 않음. 한 장에 0.5 ~ 0.8초 걸리므로, 서서 보고 조금 움직이고 다시 봄.
 - 남은 거리의 절반만 감. 거리가 틀려도 한 번에 지나치지 않게 하려는 것임.
 - 방향은 bounding box 의 가운데가 화면 가운데에서 벗어난 만큼임 (`atan2(cx - u, fx)`).
 
@@ -301,7 +301,7 @@ robot.drive(min((distance - args.stop) * 0.5, STEP_LIMIT))       # 남은 거리
 ### 기억할 것
 
 - 받아 쓰는 모델은 학습 없이 바로 씀. 이름으로 찾기, 말로 묻기, 거리 어림, 픽셀마다 무엇인지.
-- 이름으로 찾은 컵의 자리는 학습한 모델만큼 정확했음. 대신 한 장에 0.5초쯤 걸리고, 비슷하게 생긴 다른 것을 찾기도 함.
+- 이름으로 찾은 컵의 자리는 학습한 모델만큼 정확했음. 대신 한 장에 0.5 ~ 0.8초 걸리고, 비슷하게 생긴 다른 것을 찾기도 함.
 - 말로 묻는 모델의 답은 그럴듯하게 틀림. 컵이 셋 있는데 0 개라고 했음.
 - 거리 어림은 다가가는 데는 충분하고 집는 데는 모자람.
 - 느린 모델은 서서 보고, 움직이고, 다시 보는 식으로 씀.
