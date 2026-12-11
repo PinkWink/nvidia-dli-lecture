@@ -327,10 +327,10 @@ rep.orchestrator.run_until_complete(num_frames=args.count)
 
 - 102번 줄: **주의** — label 파일에는 palletjack 말고 **다른 이름** 도 들어 있음 (floor · wall · box · cart …)
     - 창고와 distractor 모델에 원래 붙어 있던 label → 쓸 때 **palletjack 줄만** 골라야 함
-    - 지금 데이터의 줄 수: palletjack 1,411 floor 3,762 · wall 3,186 · rack 1,377 …
+    - 지금 데이터의 줄 수: palletjack 1,463 floor 3,732 · wall 3,560 · rack 1,377 …
 - 100 ~ 103번 줄: 영상마다 palletjack 줄을 세어 — 몇 대 보이는 영상이 몇 장인지 표로 냄
-    - bounding box 모두 **1,411개** (실행마다 조금씩 달라짐 — 강의 27)
-- 105 ~ 106번 줄: **주의** — 팔레트잭이 **0대** 인 영상도 있음 (54장) : 카메라가 다른 곳을 봤거나 가려진 것
+    - bounding box 모두 **1,463개** (실행마다 조금씩 달라짐 — 강의 27)
+- 105 ~ 106번 줄: **주의** — 팔레트잭이 **0대** 인 영상도 있음 (44장) : 카메라가 다른 곳을 봤거나 가려진 것
     - 버리지 않음 — '없다' 고 답해야 하는 영상도 학습에 필요함
 
 ### 정리
