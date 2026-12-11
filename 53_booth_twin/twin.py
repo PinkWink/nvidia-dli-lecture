@@ -1,4 +1,4 @@
-"""강의 53: 부스의 디지털트윈에서 쓰는 계산들. 로봇이 다닌 길 · 물체와의 거리 · 상자 더미.
+"""강의 53: 부스의 디지털트윈에서 쓰는 계산들. 로봇이 다닌 경로 · 물체와의 거리 · 상자 더미.
 
 Isaac Sim 안에서(pxr 이 있는 곳에서) 불러 쓴다: review.py 가 이 파일의 함수를 차례로 부른다.
 """
@@ -10,7 +10,7 @@ import numpy as np
 from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PATHS = os.path.join(HERE, "paths", "pl2m_paths.json")            # 로봇이 실제로 다닌 길 (강의 44 · 46 의 기록)
+PATHS = os.path.join(HERE, "paths", "pl2m_paths.json")            # 로봇이 실제로 다닌 경로 (강의 44 · 46 의 기록)
 ROBOT_HALF_WIDTH = 0.32                                           # 로봇이 차지하는 폭의 절반 [m] (강의 44 의 Nav2 설정: footprint 의 y)
 ROBOT_HEIGHT = 1.30                                               # 이 높이보다 위에 있는 것은 로봇과 닿지 않는다 [m]
 BOX = (0.40, 0.30, 0.25)                                          # 쌓을 상자 하나의 크기 (x, y, z) [m]
@@ -19,13 +19,13 @@ STACK = "/World/Proposal/stack"                                   # 검토할 �
 
 
 def load_paths(file=PATHS):
-    """기록한 길들: {이름: (N, 2) 배열}. 부스 좌표 x y [m]."""
+    """기록한 경로들: {이름: (N, 2) 배열}. 부스 좌표 x y [m]."""
     with open(file) as source:
         return {name: np.array(points) for name, points in json.load(source)["paths"].items()}
 
 
 def draw_paths(stage, paths, color=(0.1, 0.45, 0.95), where="/World/Paths"):
-    """길을 바닥 위의 선으로 그린다. 눈으로 보려는 것이고 물리와는 상관없다."""
+    """경로를 바닥 위의 선으로 그린다. 눈으로 보려는 것이고 물리와는 상관없다."""
     stage.RemovePrim(where)
     UsdGeom.Scope.Define(stage, where)
     for name, points in paths.items():
@@ -38,9 +38,9 @@ def draw_paths(stage, paths, color=(0.1, 0.45, 0.95), where="/World/Paths"):
 
 
 def footprints(stage, root, top=ROBOT_HEIGHT):
-    """root 아래의 충돌체마다 바닥에 드리운 네모: [(이름, (x 최소, y 최소), (x 최대, y 최대))]. 로봇의 키보다 위에 뜬 것은 뺀다.
+    """root 아래의 collider 마다 바닥에 드리운 네모: [(이름, (x 최소, y 최소), (x 최대, y 최대))]. 로봇의 키보다 위에 뜬 것은 뺀다.
 
-    이름은 root 바로 아래의 것으로 묶는다 (가구 하나가 충돌체 여러 개로 돼 있다).
+    이름은 root 바로 아래의 것으로 묶는다 (가구 하나가 collider 여러 개로 돼 있다).
     """
     cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.guide])
     found = []
@@ -57,7 +57,7 @@ def footprints(stage, root, top=ROBOT_HEIGHT):
 
 
 def clearance(paths, shapes):
-    """물체마다, 길에서 가장 가까운 거리 [m]: {이름: (거리, 그 길의 이름)}. 거리는 길의 가운데 선에서 물체의 네모까지다."""
+    """물체마다, 경로에서 가장 가까운 거리 [m]: {이름: (거리, 그 경로의 이름)}. 거리는 경로의 가운데 선에서 물체의 네모까지다."""
     nearest = {}
     for name, low, high in shapes:
         for path, points in paths.items():

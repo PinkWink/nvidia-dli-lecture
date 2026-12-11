@@ -124,7 +124,7 @@ free_thresh: 0.196
 - 읽는 파일: `17_pinky_slam/mapper_params.yaml`, `work/pink_city/pink_city_map.yaml`, `17_pinky_slam/drive_city.py`.
 - 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
 
-### 연결 — 어느 틀 · 어느 토픽
+### 연결 — 어느 frame · 어느 토픽
 
 - `17_pinky_slam/mapper_params.yaml` 19 ~ 24번 줄
 
@@ -137,7 +137,7 @@ free_thresh: 0.196
 24      use_sim_time: true
 ```
 
-- 19 ~ 21번 줄: 틀의 이름 셋 — `map` (지도) · `odom` (출발점) · `base_footprint` (로봇)
+- 19 ~ 21번 줄: frame 의 이름 셋 — `map` (지도) · `odom` (출발점) · `base_footprint` (로봇)
     - 14-1 의 그래프가 내보내는 이름과 **같아야** 함
 - 19 ~ 20번 줄: slam_toolbox 가 하는 일 = 라이다로 `map → odom` 을 계산해 내보내는 것
     - 바퀴로 잰 위치(odom)가 조금씩 틀어지는 것을 지도에 맞춰 바로잡는 구간
@@ -196,7 +196,7 @@ free_thresh: 0.196
 - 4번 줄: `origin` — 그림의 **왼쪽 아래** 모서리가 map 좌표의 어디인지
     - **주의** — map 의 원점은 지도를 만들기 시작한 자리. 도시의 가운데가 아님
     - 주행할 때마다 조금씩 달라짐. 강의 17 영상에서는 -1.020, -2.578
-- 6 ~ 7번 줄: `occupied_thresh · free_thresh` — 그림의 밝기를 막힘 · 빔 · 모름으로 나누는 기준
+- 6 ~ 7번 줄: `occupied_thresh · free_thresh` — 그림의 밝기를 occupied · free · unknown 으로 나누는 기준
     - 강의 18 의 지도 서버가 이 파일을 읽음
 
 ### `drive_city.py` 지나갈 점
@@ -242,7 +242,7 @@ free_thresh: 0.196
 
 - 41 ~ 42번 줄: /odom 에서 지금 위치(p)와 방향을 꺼냄 — 방향은 쿼터니언이라 **yaw 각도** 로 바꿈
 - 43 ~ 46번 줄: 다음 점까지의 거리가 0.08 m 안이면 → 그다음 점으로 넘어감
-- 48 ~ 49번 줄: 목표 방향과 지금 방향의 차이(error)에 비례해 회전 — 21-1 의 치우침과 같은 생각
+- 48 ~ 49번 줄: 목표 방향과 지금 방향의 차이(error)에 비례해 회전 — 21-1 의 error 와 같은 생각
     - 둘째 줄의 나머지 계산은 차이를 -180 ~ +180도로 접는 것
 - 50번 줄: 직진 속도는 차이가 클수록 줄임 — 0.6 rad 넘게 틀어져 있으면 **제자리에서 먼저 돎**
 
@@ -269,7 +269,7 @@ free_thresh: 0.196
 
 | 항목 | 내용 | 주의할 점 |
 |---|---|---|
-| 틀 · 토픽 | map · odom · base_footprint · /scan | 14-1 의 그래프와 이름이 같아야 함.  use_sim_time 도 |
+| frame · 토픽 | map · odom · base_footprint · /scan | 14-1 의 그래프와 이름이 같아야 함.  use_sim_time 도 |
 | slam_toolbox | 라이다로 map → odom 을 계산 | 나머지 tf 는 Isaac Sim · robot_state_publisher |
 | 크기 | resolution 0.02 · travel 0.1 | 공간의 크기에 맞춰 고름.  나머지는 공식 설정 그대로 |
 | 지도 파일 | .pgm + .yaml (resolution · origin) | map 의 원점 = 지도를 만들기 시작한 자리 |

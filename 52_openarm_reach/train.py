@@ -20,10 +20,10 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser()
 parser.add_argument("--num_envs", type=int, default=4096, help="동시에 돌릴 로봇 수")
 parser.add_argument("--max_iterations", type=int, default=1000, help="정책을 고치는 횟수")
-parser.add_argument("--no_orientation", action="store_true", help="비교용: 손의 방향을 맞추는 보상을 뺀다")
+parser.add_argument("--no_orientation", action="store_true", help="비교용: end effector 의 방향을 맞추는 보상을 뺀다")
 parser.add_argument("--wide", action="store_true", help="비교용: 목표가 나오는 상자를 처음에 어림으로 잡았던 넓은 것으로")
 parser.add_argument("--carry_start", action="store_true", help="비교용: 시작 자세를 운반 자세로 (6번 관절이 한계에 닿아 있다)")
-parser.add_argument("--full_twist", action="store_true", help="비교용: 목표의 방향을 OpenArm Reach 과제만큼 넓게 흔든다")
+parser.add_argument("--full_twist", action="store_true", help="비교용: 목표의 방향을 OpenArm Reach task 만큼 넓게 흔든다")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
@@ -51,7 +51,7 @@ if args.no_orientation:
     env_cfg.rewards.end_effector_orientation_tracking.weight = 0.0
 env = RslRlVecEnvWrapper(ManagerBasedRLEnv(env_cfg))
 
-agent_cfg = OpenArmReachPPORunnerCfg()                 # PPO 의 값은 Isaac Lab 의 OpenArm Reach 과제 것을 그대로 쓴다
+agent_cfg = OpenArmReachPPORunnerCfg()                 # PPO 의 값은 Isaac Lab 의 OpenArm Reach task 것을 그대로 쓴다
 agent_cfg.max_iterations = args.max_iterations
 runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=log_dir, device=agent_cfg.device)
 

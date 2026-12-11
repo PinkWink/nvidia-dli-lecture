@@ -7,7 +7,7 @@
 
 세 가지를 합친 것입니다.
     어디에 있나     AMCL (강의 18) 이 내보내는 map → base_footprint 좌표
-    어느 길로 갈까   도로망(교차로 5개 · 도로 8개)에서 가장 짧은 길 찾기
+    어느 길로 갈까   도로망(교차로 5개 · 도로 8개)에서 가장 짧은 경로 찾기
     어떻게 달릴까    교차로 사이는 카메라로 차선 추종 (강의 21), 교차로 안은 지도상 위치를 보고 정해진 곡선을 따라 통과
 
 받기     /camera/image_raw, tf (map → base_footprint)
@@ -116,7 +116,7 @@ def end_node(edge, direction):
 
 
 def plan(edge, along, direction, place):
-    """지금 (도로, 위치, 방향) 에서 장소까지 가장 짧은 길 (유턴 없음) → [(도로, 방향), …]. 첫 항목은 지금 달리는 도로."""
+    """지금 (도로, 위치, 방향) 에서 장소까지 가장 짧은 경로 (유턴 없음) → [(도로, 방향), …]. 첫 항목은 지금 달리는 도로."""
     goal_edge, goal_along, _ = locate(PLACES[place])
     remaining = LENGTH[edge] - along if direction > 0 else along
     ahead = (goal_along - along) * direction
@@ -126,7 +126,7 @@ def plan(edge, along, direction, place):
     while queue:
         cost, _, path, done = heapq.heappop(queue)
         if done:
-            return path                                               # 가장 먼저 꺼내진 것이 가장 짧은 길
+            return path                                               # 가장 먼저 꺼내진 것이 가장 짧은 경로
         last_edge, last_dir = path[-1]
         if (last_edge, last_dir) in seen:
             continue
@@ -245,7 +245,7 @@ class CityDriver(Node):
             self.publish_debug(message, rgb, mask, target)
 
     def start_next(self, position, heading):
-        """다음 장소까지의 길을 찾는다."""
+        """다음 장소까지의 경로를 찾는다."""
         if not self.todo:
             self.get_logger().info("모든 장소에 들렀습니다. 끝냅니다.")
             self.state = "끝"

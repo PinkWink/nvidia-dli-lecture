@@ -6,7 +6,7 @@
 
 시험 한 번
     1. 옮기기   /set_entity_state 로 로봇을 출발점에 순간 이동
-    2. 알리기   Nav2 에게 새 위치를 알리고(initialpose), 지난 시험의 흔적을 비용 지도에서 지움
+    2. 알리기   Nav2 에게 새 위치를 알리고(initialpose), 지난 시험의 흔적을 costmap 에서 지움
     3. 달리기   navigate_to_pose 로 목적지까지
     4. 판정     /get_entity_state 로 읽은 "실제 위치" 가 목적지에서 --tolerance 안이면 통과
 """
@@ -25,8 +25,8 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from simulation_interfaces.srv import GetEntityState, SetEntityState
 
-BODY = "/World/pinky/base_footprint"       # 로봇의 몸체. 위치를 읽을 때도 옮길 때도 이것을 씀 (/World/pinky 는 주행해도 값이 그대로)
-# 시험할 길: 이름, 출발 (x, y, 방향[도]), 목적지 (x, y). 모두 지도 좌표 [m]
+BODY = "/World/pinky/base_footprint"       # 로봇의 base link. 위치를 읽을 때도 옮길 때도 이것을 씀 (/World/pinky 는 주행해도 값이 그대로)
+# 시험할 경로: 이름, 출발 (x, y, 방향[도]), 목적지 (x, y). 모두 지도 좌표 [m]
 ROUTES = [("출발점 → 본사 건너편", (0.0, 0.0, 0.0), (1.0, -2.1)),
           ("본사 건너편 → 출발점", (1.0, -2.1, 180.0), (0.0, 0.0)),
           ("출발점 → 사거리", (0.0, 0.0, 0.0), (0.5, -1.05))]
@@ -97,7 +97,7 @@ class NavTest(Node):
             raise RuntimeError("순간 이동을 했는데 로봇이 그 자리에 없습니다.")
 
     def tell_nav2(self, x, y, yaw_deg):
-        """2. 알리기: Nav2 의 위치 추정이 새 자리로 옮겨질 때까지 알려 주고, 비용 지도를 비운다. 성공하면 True."""
+        """2. 알리기: Nav2 의 위치 추정이 새 자리로 옮겨질 때까지 알려 주고, costmap 을 비운다. 성공하면 True."""
         message = PoseWithCovarianceStamped()
         message.header.frame_id = "map"
         message.pose.pose.position.x, message.pose.pose.position.y = x, y
@@ -115,7 +115,7 @@ class NavTest(Node):
             return False
         for client in self.clear:
             self.call(client, ClearEntireCostmap.Request())
-        self.wait(1.0)                       # 비운 비용 지도가 새 라이다 값으로 다시 채워지는 시간
+        self.wait(1.0)                       # 비운 costmap 이 새 라이다 값으로 다시 채워지는 시간
         return True
 
     def drive(self, x, y, limit):
@@ -162,11 +162,11 @@ class NavTest(Node):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--trials", type=int, default=6, help="시험 횟수 (길 3개를 차례로 돈다)")
+    parser.add_argument("--trials", type=int, default=6, help="시험 횟수 (경로 3개를 차례로 돈다)")
     parser.add_argument("--tolerance", type=float, default=0.10, help="목적지에서 이 거리 안에 서면 통과 [m]")
     parser.add_argument("--jitter", type=float, default=0.0, help="출발 위치를 매번 최대 이만큼 흔든다 [m]")
     parser.add_argument("--limit", type=float, default=90.0, help="한 번의 주행을 기다리는 최대 시간 [s]")
-    parser.add_argument("--seed", type=int, default=0, help="--jitter 의 난수 씨앗")
+    parser.add_argument("--seed", type=int, default=0, help="--jitter 의 난수 seed")
     parser.add_argument("--out", metavar="JSON", help="결과를 이 파일에 저장한다")
     args = parser.parse_args()
 
@@ -178,7 +178,7 @@ def main():
                for k in range(args.trials)]
     passed = sum(r["pass"] for r in results)
     print(f"통과 {passed}/{len(results)} ({100 * passed / len(results):.0f}%)", flush=True)
-    for name in dict.fromkeys(r["route"] for r in results):          # 길마다 한 줄씩
+    for name in dict.fromkeys(r["route"] for r in results):          # 경로마다 한 줄씩
         rows = [r for r in results if r["route"] == name]
         arrived = [r for r in rows if r["status"] == "도착"]
         line = f"  {name:<14} 통과 {sum(r['pass'] for r in rows)}/{len(rows)}  도착 {len(arrived)}/{len(rows)}"

@@ -29,7 +29,7 @@
     ARM → UNDOCK     팔이 운반 자세인지. 아니면 베이스를 움직이지 않는다
 
 팔이 피하는 것
-    가구와, 도킹한 자리에서 1 m 안에 선 사람 모형 (layout.people_near). 시뮬레이터에서는 사람도 충돌체라 팔이 닿으면 로봇이 밀린다
+    가구와, 도킹한 자리에서 1 m 안에 선 사람 모형 (layout.people_near). 시뮬레이터에서는 사람도 collider 라 팔이 닿으면 로봇이 밀린다
 """
 import argparse
 import math
@@ -158,7 +158,7 @@ class Mission:
             raise ArmError(f"{what}: 직선의 {fraction * 100:.0f} % 만 갈 수 있음 ({self.why_cut(side, (x, y, z))})")
 
     def plan_line(self, side, points, start=None, avoid=True):
-        """손끝이 points 를 차례로 지나는 직선들을 계획만 한다. (갈 수 있는 비율, 관절 이름, 궤적의 점들) 을 돌려준다.
+        """end effector 가 points 를 차례로 지나는 직선들을 계획만 한다. (갈 수 있는 비율, 관절 이름, 궤적의 점들) 을 돌려준다.
 
         start = {관절 이름: 각도} 를 주면 팔이 그 모양일 때를 셈한다. 주지 않으면 지금 모양에서 출발한다.
         """
@@ -196,7 +196,7 @@ class Mission:
         return "부딪힘: " + ", ".join(pairs) if pairs else "까닭을 알 수 없음"
 
     def arm_to_joints(self, side, joints, tries=3):
-        """팔을 정해 준 관절 각도 {이름: 각도} 로 보낸다 (MoveIt 이 경로를 계획). 손끝 자세가 아니라 팔 모양까지 정해 주는 것이다."""
+        """팔을 정해 준 관절 각도 {이름: 각도} 로 보낸다 (MoveIt 이 경로를 계획). end effector 자세가 아니라 팔 모양까지 정해 주는 것이다."""
         goal = [JointConstraint(joint_name=name, position=float(value), tolerance_above=0.001, tolerance_below=0.001, weight=1.0) for name, value in joints.items()]
         for _ in range(tries):
             code = self.arm.move(f"{side}_arm", Constraints(joint_constraints=goal)).error_code.val
@@ -206,9 +206,9 @@ class Mission:
         raise ArmError(f"{side} 팔을 정한 모양으로 보내지 못함 ({ERRORS.get(code, code)})")
 
     def lower(self, side, x, y, z):
-        """컵을 상판까지 내리는 마지막 구간. 컵이 상판에 닿으러 가는 길이라 MoveIt 의 충돌 검사를 끄고 직선으로 간다.
+        """컵을 상판까지 내리는 마지막 구간. 컵이 상판에 닿으러 가는 경로라 MoveIt 의 충돌 검사를 끄고 직선으로 간다.
 
-        충돌 검사를 켠 채로는 상판 4 mm 위까지 가는 길이 마지막 1 cm 에서 끊길 때가 있었다 (아홉 번에 두 번).
+        충돌 검사를 켠 채로는 상판 4 mm 위까지 가는 경로가 마지막 1 cm 에서 끊길 때가 있었다 (아홉 번에 두 번).
         """
         request = GetCartesianPath.Request()
         request.header.frame_id = BASE
@@ -240,7 +240,7 @@ class Mission:
     def add_guard(self, station, where):
         """가구를 사방으로 FURNITURE_MARGIN 만큼 키운 것을 겹쳐 넣는다. 팔이 접근 시작 자리로 가는 동안에만 둔다.
 
-        가구를 딱 맞게만 알리면 MoveIt 은 상판에 거의 닿는 길도 낸다. 시뮬레이터의 팔은 그 길에서 몇 mm 벗어나므로 상판을 스쳤다.
+        가구를 딱 맞게만 알리면 MoveIt 은 상판에 거의 닿는 경로도 낸다. 시뮬레이터의 팔은 그 경로에서 몇 mm 벗어나므로 상판을 스쳤다.
         컵을 쥐고 드는 동안에는 뺀다: 컵이 상판에 놓여 있어서, 키운 상판과는 처음부터 겹친다.
         """
         items = []
@@ -268,7 +268,7 @@ class Mission:
         """도킹한 자리에서 컵을 집어 운반 자세까지. where = 도킹이 알려 준 (side, turn) 으로 컵의 자리를 셈한다.
 
         팔을 움직이기 전에 끝(운반 자세)에서부터 거꾸로 확인한다: 운반 자리 → 뒤쪽 위 → 컵 위 → 컵 → 접근 시작 자리.
-        이 직선들이 다 이어지면 그 끝의 팔 모양을 접근 시작 자세로 쓴다. 거기서 출발하면 집은 뒤 같은 길로 운반 자세까지 돌아올 수 있다.
+        이 직선들이 다 이어지면 그 끝의 팔 모양을 접근 시작 자세로 쓴다. 거기서 출발하면 집은 뒤 같은 경로로 운반 자세까지 돌아올 수 있다.
         """
         x, y, z = self.cup_position(station, cup, where)
         side, _ = self.choose_arm(station, cup)
@@ -284,7 +284,7 @@ class Mission:
         if fraction < 0.999:
             raise ArmError(f"집기 전 확인: 운반 자세에서 컵까지 직선으로 이어지지 않음 ({fraction * 100:.0f} %, {self.why_cut(side, way_back, self.joints(side, 'carry'))})")
         print(f"            집기 전 확인: 운반 자세 ↔ 컵 ↔ 접근 시작 자리가 직선으로 이어짐. 그 끝의 팔 모양으로 감", flush=True)
-        # 2. 그 팔 모양으로 가서, 온 길을 따라 집고 돌아온다
+        # 2. 그 팔 모양으로 가서, 온 경로를 따라 집고 돌아온다
         guard = self.add_guard(station, where)                                         # 이 움직임 동안에는 가구를 1 cm 키워 알린다
         self.arm_to_joints(side, dict(zip(joint_names, path[-1])))
         self.remove(guard)
@@ -316,7 +316,7 @@ class Mission:
         tip_z = z + PLACE["drop_z"] + GRASP["z_offset"]
         print(f"            놓을 자리: 로봇 기준 앞 {x:.3f} · 왼쪽 {y:+.3f} · 컵 가운데의 높이 {z:.3f} m", flush=True)
         names = self.add_furniture(station, where)
-        # 집을 때 온 길을 거꾸로 간다: 운반 자리 → 뒤쪽 위 → 놓을 자리 위 → 아래. 모두 직선이라 손의 방향이 그대로고 컵이 서 있다
+        # 집을 때 온 경로를 거꾸로 간다: 운반 자리 → 뒤쪽 위 → 놓을 자리 위 → 아래. 모두 직선이라 손의 방향이 그대로고 컵이 서 있다
         self.arm_to(side, "carry")
         back = max(x + GRASP["retreat_x"], CARRY_TIP[0] + 0.03)
         self.straight(side, back, y, tip_z + GRASP["lift_z"], "놓을 자리의 뒤로")

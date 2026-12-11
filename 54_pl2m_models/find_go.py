@@ -10,9 +10,9 @@
 
 하는 일 (보고 → 움직이고 → 다시 보기를 되풀이한다. 움직이는 동안에는 보지 않는다)
     SEARCH    서서 영상 한 장에서 이름으로 찾는다. 없으면 왼쪽으로 25° 돌고 다시 본다
-    AIM       찾은 상자의 가운데가 화면 가운데에 오게 돈다
+    AIM       찾은 bounding box 의 가운데가 화면 가운데에 오게 돈다
     APPROACH  거리를 재고, 남은 거리의 절반만큼(많아야 0.5 m) 나아간 뒤 다시 본다
-장애물은 피하지 않는다. 가는 길에 무엇이 있으면 부딪힌다 (강의 44 의 Nav2 와 다른 점).
+장애물은 피하지 않는다. 가는 경로에 무엇이 있으면 부딪힌다 (강의 44 의 Nav2 와 다른 점).
 """
 import argparse
 import math
@@ -32,7 +32,7 @@ TURN_SPEED, DRIVE_SPEED = 0.35, 0.15            # 도는 속도 [rad/s], 나아�
 SEARCH_TURN, SEARCH_LIMIT = math.radians(25.0), 15      # 못 찾으면 이만큼 돌고 다시 본다. 한 바퀴 넘게 돌아도 없으면 그만둔다
 AIM_TOLERANCE = math.radians(3.0)               # 목표가 화면 가운데에서 이 각 안에 있으면 돌지 않는다
 STEP_LIMIT = 0.5                                # 한 번에 나아가는 거리의 한계 [m]
-NEAR = 20                                       # 상자 안의 거리들 가운데 가까운 쪽에서 이 % 자리의 값을 그 물체까지의 거리로 본다
+NEAR = 20                                       # bounding box 안의 거리들 가운데 가까운 쪽에서 이 % 자리의 값을 그 물체까지의 거리로 본다
 # 채점에 쓰는 참값: 이름 → [(무엇, 가운데 (x, y), 가운데에서 가장자리까지 [m])]. 로봇의 프로그램은 이것을 쓰지 않는다
 TARGETS = {"a round white table": [("상담 테이블 1", (6.28, -1.90), 0.30), ("상담 테이블 2", (6.38, -4.43), 0.30)],
            "a pink table": [("음료대", (7.65, -1.60), 0.21)]}
@@ -85,7 +85,7 @@ def main():
     parser.add_argument("--stop", type=float, default=1.0, help="이 거리 앞에서 선다 [m]")
     parser.add_argument("--score", type=float, default=0.25, help="이 점수보다 낮은 것은 찾은 것으로 치지 않는다")
     parser.add_argument("--no-depth", action="store_true", help="깊이 센서를 쓰지 않고, 거리를 색 영상에서 어림한다")
-    parser.add_argument("--median", action="store_true", help="비교용: 거리를 상자 가운데 부분의 중앙값으로 잰다 (강의 47 의 컵처럼)")
+    parser.add_argument("--median", action="store_true", help="비교용: 거리를 bounding box 가운데 부분의 중앙값으로 잰다 (강의 47 의 컵처럼)")
     parser.add_argument("--look-only", action="store_true", help="움직이지 않고 지금 보이는지만 출력한다")
     args = parser.parse_args()
     global NEAR
@@ -106,9 +106,9 @@ def main():
         _, score, (x1, y1, x2, y2) = found[0]
         u, w, h = (x1 + x2) / 2.0, x2 - x1, y2 - y1
         field = guess(color) if guess else depth
-        patch = field[int(y1 + h / 4):int(y2 - h / 4) + 1, int(x1 + w / 4):int(x2 - w / 4) + 1]                # 상자의 가운데 부분
+        patch = field[int(y1 + h / 4):int(y2 - h / 4) + 1, int(x1 + w / 4):int(x2 - w / 4) + 1]                # bounding box 의 가운데 부분
         patch = patch[np.isfinite(patch) & (patch > 0.05)]
-        # 테이블처럼 속이 빈 물체는 상자 안에 뒤의 배경이 많이 섞인다. 중앙값(강의 47) 대신 가까운 쪽 20 % 자리의 값을 쓴다
+        # 테이블처럼 속이 빈 물체는 bounding box 안에 뒤의 배경이 많이 섞인다. 중앙값(강의 47) 대신 가까운 쪽 20 % 자리의 값을 쓴다
         return score, math.atan2(matrix[0, 2] - u, matrix[0, 0]), float(np.percentile(patch, NEAR)) if patch.size else float("nan")
 
     started, turns = now(), 0

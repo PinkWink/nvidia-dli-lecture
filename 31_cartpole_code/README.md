@@ -1,4 +1,4 @@
-# 31. Cartpole 들여다보기: 재생, 학습 곡선, 과제 코드 — 명령 모음
+# 31. Cartpole 들여다보기: 재생, 학습 곡선, task 코드 — 명령 모음
 
 - 영상에서 입력하는 터미널 명령과 기대 출력을 순서대로 모았음. [30. 첫 강화학습](../30_cartpole_train/README.md) 다음 내용임.
 
@@ -76,7 +76,7 @@ TensorBoard 2.21.0 at http://localhost:6006/ (Press CTRL+C to quit)
 - `Episode_Reward` 로 거르면 보상의 항목마다 그래프가 따로 나옴.
 - 학습이 이상할 때 어느 항목이 문제인지 여기서 찾음.
 
-## 3. 과제 코드: 전체 그림
+## 3. task 코드: 전체 그림
 
 ### 파일 열기
 
@@ -87,9 +87,9 @@ ls
 
 | 파일 | 내용 |
 |---|---|
-| `cartpole_env_cfg.py` | 장면 · 행동 · 관측 · 리셋 · 보상 · 끝 |
-| `mdp/rewards.py` | 이 과제만의 보상 함수 하나 |
-| `__init__.py` | 과제 이름 `Template-Cartpole-v0` 등록 |
+| `cartpole_env_cfg.py` | 장면 · 행동 · 관측 · 리셋 · 보상 · termination |
+| `mdp/rewards.py` | 이 task 만의 보상 함수 하나 |
+| `__init__.py` | task 이름 `Template-Cartpole-v0` 등록 |
 | `agents/skrl_ppo_cfg.yaml` | PPO 의 설정값 |
 
 - `cartpole_env_cfg.py` 를 편집기(VS Code, gedit 등)로 엶.
@@ -124,7 +124,7 @@ ls
 
 - 강의 30 의 학습 출력 앞부분임(테두리 줄은 줄였음). 이 표의 이름과 숫자가 아래 코드와 그대로 같음.
 
-## 4. 과제 코드: 하나씩
+## 4. task 코드: 하나씩
 
 ### 행동
 
@@ -216,7 +216,7 @@ grep -n "^def " ~/IsaacLab/source/isaaclab/isaaclab/envs/mdp/rewards.py
 149:def joint_vel_l1(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg) -> torch.Tensor:
 ```
 
-### 끝
+### termination
 
 ```python
 @configclass
@@ -275,7 +275,7 @@ class CartpoleSceneCfg(InteractiveSceneCfg):
 
 - 바닥과 조명은 하나만 만들어 모든 환경이 함께 씀.
 - `{ENV_REGEX_NS}/Robot` 은 환경마다 하나씩 복제됨: `/World/envs/env_0/Robot`, `env_1/Robot`, …
-- `CARTPOLE_CFG` 는 Isaac Lab 에 들어 있는 Cartpole 로봇 설정(USD 파일, 시작 자세, 구동기)임.
+- `CARTPOLE_CFG` 는 Isaac Lab 에 들어 있는 Cartpole 로봇 설정(USD 파일, 시작 자세, actuator)임.
 
 ### 묶기와 시간
 
@@ -302,7 +302,7 @@ class CartpoleEnvCfg(ManagerBasedRLEnvCfg):
 - `episode_length_s = 5`: 에피소드는 최대 5초 = 300번의 결정.
 - `viewer.eye = (8, 0, 5)`: 창의 카메라 자리. 강의 30 에서 처음에 몇 대만 크게 보인 이유임.
 
-### 과제 등록: __init__.py
+### task 등록: __init__.py
 
 ```python
 gym.register(
@@ -322,7 +322,7 @@ gym.register(
 
 | 항목 | 값 | 뜻 |
 |---|---|---|
-| `seed` | 42 | 무작위 씨앗. 같으면 결과도 같음 |
+| `seed` | 42 | 무작위 seed. 같으면 결과도 같음 |
 | `models.policy.network.layers` | [32, 32] | 정책 신경망: 관측 4 → 32 → 32 → 행동 1 |
 | `agent.rollouts` | 32 | 정책을 고치기 전에 모으는 스텝 수 |
 | `agent.learning_epochs`, `mini_batches` | 8, 8 | 모은 경험으로 몇 번, 몇 조각으로 나눠 고치나 |
@@ -341,7 +341,7 @@ gym.register(
 ## 7. 정리
 
 - `play.py` 로 학습된 정책을 보고, TensorBoard 로 곡선을 읽음.
-- Manager-Based 과제는 **행동 · 관측 · 보상 · 끝 · 리셋 · 장면** 을 설정 클래스로 나열함.
+- Manager-Based task 는 **행동 · 관측 · 보상 · termination · 리셋 · 장면** 을 설정 클래스로 나열함.
 - 보상 함수는 모든 환경을 한 번에 계산하는 텐서 연산임.
 - 학습이 이상하면 보상 항목별 그래프를 봄.
 

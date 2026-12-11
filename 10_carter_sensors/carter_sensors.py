@@ -1,7 +1,7 @@
 """강의 10: URDF 로 가져온 Carter 에 RGB 카메라와 2D 라이다를 달고, 장애물까지의 거리를 읽습니다.
 
     ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py                         # 라이다 거리 출력 + 카메라 사진 저장
-    ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py --no-obstacle-physics   # 장애물에 충돌체 없음: 라이다가 통과
+    ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py --no-obstacle-physics   # 장애물에 collider 없음: 라이다가 통과
     ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py --gui                   # 창으로 보기
     ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py --keyboard              # 창을 띄우고 W A S D 로 조종
     ~/isaacsim/python.sh 10_carter_sensors/carter_sensors.py --save work/carter_sensors.usd
@@ -21,7 +21,7 @@ from isaacsim import SimulationApp
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--no-obstacle-physics", action="store_true", help="장애물에 충돌체를 주지 않는다")
+    parser.add_argument("--no-obstacle-physics", action="store_true", help="장애물에 collider 를 주지 않는다")
     parser.add_argument("--image", default="work/carter_camera.png", help="카메라 사진을 저장할 경로")
     parser.add_argument("--keyboard", action="store_true", help="창을 띄우고 W A S D 로 조종한다")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다 (끝나도 닫을 때까지 유지)")
@@ -45,8 +45,8 @@ from import_carter import BODY, DEFAULT_URDF, find_urdf, import_carter
 
 CAMERA = BODY + "/RGB_Sensor"
 LIDAR = BODY + "/Lidar"
-CAMERA_POSITION = (0.1, 0.0, 0.33)       # 몸체 앞의 둥근 사각형 (스테레오 카메라 자리)
-LIDAR_POSITION = (-0.05, 0.0, 0.42)      # 몸체 위의 원기둥 (라이다 자리)
+CAMERA_POSITION = (0.1, 0.0, 0.33)       # chassis 앞의 둥근 사각형 (스테레오 카메라 자리)
+LIDAR_POSITION = (-0.05, 0.0, 0.42)      # chassis 위의 원기둥 (라이다 자리)
 LIDAR_MAX_RANGE = 100.0
 OBSTACLES = [                            # (모양, 위치)
     ("Cube", (2.0, 0.6, 0.5)),
@@ -57,7 +57,7 @@ OBSTACLES = [                            # (모양, 위치)
 
 
 def add_camera(stage):
-    """RGB 카메라를 chassis_link 의 자식으로: 몸체가 움직이면 함께 움직인다. 앞(+X)을 보고 위가 +Z."""
+    """RGB 카메라를 chassis_link 의 자식으로: chassis 가 움직이면 함께 움직인다. 앞(+X)을 보고 위가 +Z."""
     camera = UsdGeom.Camera.Define(stage, CAMERA)
     camera.CreateFocalLengthAttr(18.15)
     camera.CreateClippingRangeAttr(Gf.Vec2f(0.01, 1000.0))
@@ -82,7 +82,7 @@ def add_lidar(stage, draw=False):
 
 
 def add_obstacles(stage, physics=True):
-    """장애물 네 개. PhysX 라이다는 충돌 모양만 보므로 충돌체가 있어야 잡힌다."""
+    """장애물 네 개. PhysX 라이다는 collision 만 보므로 collider 가 있어야 잡힌다."""
     for i, (shape, position) in enumerate(OBSTACLES):
         obstacle = getattr(UsdGeom, shape).Define(stage, f"/World/Obstacle_{i}")
         if shape == "Cube":
@@ -182,7 +182,7 @@ if __name__ == "__main__":
         if hit_count:
             print("결과: 라이다가 장애물을 봅니다.", flush=True)
         else:
-            print("결과: 라이다가 아무것도 보지 못합니다. 장애물에 충돌체가 없으면 빔이 그냥 통과합니다.", flush=True)
+            print("결과: 라이다가 아무것도 보지 못합니다. 장애물에 collider 가 없으면 빔이 그냥 통과합니다.", flush=True)
         if args.gui:
             sim.wait_until_closed()
     sim.stop()

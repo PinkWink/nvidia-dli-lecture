@@ -14,7 +14,7 @@ CUPS = {  # 팔 → (이름, 가운데, 색)
 }
 GRASP = {  # 원본 warehouse_skills/config/skills.yaml 의 grasp
     "pre_offset_x": -0.10,     # 접근을 시작하는 자리: 컵의 가운데에서 뒤로 10 cm
-    "z_offset": 0.02,          # 손끝의 높이 = 컵의 가운데 + 2 cm (손가락이 손끝보다 3 cm 아래까지 내려와서, 상판과 2 cm 띄움)
+    "z_offset": 0.02,          # end effector 의 높이 = 컵의 가운데 + 2 cm (손가락이 end effector 보다 3 cm 아래까지 내려와서, 상판과 2 cm 띄움)
     "lift_z": 0.04,            # 쥔 뒤 들어 올리는 높이
     "retreat_x": -0.14,        # 든 뒤 뒤로 빼는 거리
     "open": 0.044,             # 손가락 하나가 벌어지는 거리: 다 열림

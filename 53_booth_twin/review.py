@@ -1,12 +1,12 @@
-"""강의 53: 부스에 상자 더미를 새로 놓아도 되는지 디지털트윈에서 검토합니다. 로봇이 다닌 길을 막는가, 쌓은 것이 무너지는가.
+"""강의 53: 부스에 상자 더미를 새로 놓아도 되는지 디지털트윈에서 검토합니다. 로봇이 다닌 경로를 막는가, 쌓은 것이 무너지는가.
 
     ~/isaacsim/python.sh 50_usd_layers/make_layers.py                                    # 먼저: 강의 50 의 장면
-    ~/isaacsim/python.sh 53_booth_twin/review.py                                         # 지금의 부스: 로봇의 길과 가구 사이의 거리
-    ~/isaacsim/python.sh 53_booth_twin/review.py --at 6.9 -2.9 --layers 3                # 그 자리에 상자 3단을 놓으면 길을 막는가
+    ~/isaacsim/python.sh 53_booth_twin/review.py                                         # 지금의 부스: 로봇의 경로와 가구 사이의 거리
+    ~/isaacsim/python.sh 53_booth_twin/review.py --at 6.9 -2.9 --layers 3                # 그 자리에 상자 3단을 놓으면 경로를 막는가
     ~/isaacsim/python.sh 53_booth_twin/review.py --at 8.5 -3.4 --layers 5 --drop 3       # 3초 동안 물리를 돌려 무너지는지 본다
     ~/isaacsim/python.sh 53_booth_twin/review.py --at 8.5 -3.4 --layers 5 --jitter 0.10 --drop 3     # 층마다 10 cm 까지 어긋나게 쌓으면
     ~/isaacsim/python.sh 53_booth_twin/review.py --at 8.5 -3.4 --layers 3 --save goods   # 이 안을 work/booth_layers/goods.usda 로 남긴다
-    옵션: --photo 파일 (위에서 본 사진)  --gui (창으로 보기)  --clear 0.40 (길에서 이만큼은 비워 둔다 [m])
+    옵션: --photo 파일 (위에서 본 사진)  --gui (창으로 보기)  --clear 0.40 (경로에서 이만큼은 비워 둔다 [m])
 
 검토 안은 원래 장면(layout.usda)에 적지 않고 따로 둔 레이어에 적는다 (강의 50). --save 를 주지 않으면 어디에도 남지 않는다.
 """
@@ -23,8 +23,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--at", type=float, nargs=2, metavar=("X", "Y"), help="상자 더미를 놓을 자리 (부스 좌표 [m])")
 parser.add_argument("--layers", type=int, default=3, help="몇 단 쌓나")
 parser.add_argument("--jitter", type=float, default=0.0, help="층마다 옆으로 어긋나는 정도 [m] (±15° 까지 돌기도 한다)")
-parser.add_argument("--seed", type=int, default=0, help="어긋남의 무작위 씨앗")
-parser.add_argument("--clear", type=float, default=0.40, help="로봇의 길에서 이만큼은 비워 둔다 [m]: 로봇 폭의 절반 0.32 + 여유 0.08")
+parser.add_argument("--seed", type=int, default=0, help="어긋남의 무작위 seed")
+parser.add_argument("--clear", type=float, default=0.40, help="로봇의 경로에서 이만큼은 비워 둔다 [m]: 로봇 폭의 절반 0.32 + 여유 0.08")
 parser.add_argument("--drop", type=float, metavar="SECONDS", help="이 시간만큼 물리를 돌려 상자가 제자리에 있는지 본다")
 parser.add_argument("--save", metavar="NAME", help="검토 안을 work/booth_layers/NAME.usda 로 저장한다")
 parser.add_argument("--photo", metavar="PNG", help="위에서 본 사진을 저장한다")
@@ -47,21 +47,21 @@ context.open_stage(os.path.join(LAYERS, "layout.usda"))
 while context.get_stage_loading_status()[2] > 0:
     app.update()
 stage = context.get_stage()
-stage.Unload("/World/pl2m")                                        # 로봇은 불러오지 않는다 (payload). 여기서 보는 것은 로봇이 다닌 길이다
+stage.Unload("/World/pl2m")                                        # 로봇은 불러오지 않는다 (payload). 여기서 보는 것은 로봇이 다닌 경로다
 
-# 1. 로봇이 다닌 길
+# 1. 로봇이 다닌 경로
 paths = twin.load_paths()
 twin.draw_paths(stage, paths)
-print("로봇이 다닌 길: " + ",  ".join(f"{name} {float(np.hypot(*np.diff(points, axis=0).T).sum()):.1f} m" for name, points in paths.items()), flush=True)
+print("로봇이 다닌 경로: " + ",  ".join(f"{name} {float(np.hypot(*np.diff(points, axis=0).T).sum()):.1f} m" for name, points in paths.items()), flush=True)
 
-# 2. 지금의 부스: 길에서 가장 가까운 가구
+# 2. 지금의 부스: 경로에서 가장 가까운 가구
 shapes = twin.footprints(stage, BOOTH)
 groups = {}
 for name, (distance, path) in twin.clearance(paths, shapes).items():
     group = "/".join(name.split("/")[:2])                          # 예: People/staff_5, Parts/drink_stand
     if group not in groups or distance < groups[group][0]:
         groups[group] = (distance, path)
-print(f"\n지금의 부스: 충돌체 {len(shapes)}개. 길의 가운데 선에서 가장 가까운 것 다섯", flush=True)
+print(f"\n지금의 부스: collider {len(shapes)}개. 경로의 가운데 선에서 가장 가까운 것 다섯", flush=True)
 for group, (distance, path) in sorted(groups.items(), key=lambda item: item[1][0])[:5]:
     print(f"  {group:<28}{distance:5.2f} m   ({path})", flush=True)
 
@@ -75,7 +75,7 @@ if args.at:
     distance, path = min(twin.clearance(paths, twin.footprints(stage, twin.STACK.rsplit("/", 1)[0])).values())
     verdict = "막힘" if distance < args.clear else "괜찮음"
     print(f"\n검토 안: ({args.at[0]:.2f}, {args.at[1]:.2f}) 에 상자 {args.layers}단 (높이 {twin.BOX[2] * args.layers:.2f} m)" + (f", 층마다 {args.jitter * 100:.0f} cm 까지 어긋남" if args.jitter else ""), flush=True)
-    print(f"  길에서 가장 가까운 거리 {distance:.2f} m ({path})  →  {verdict} (비워 둘 거리 {args.clear:.2f} m)", flush=True)
+    print(f"  경로에서 가장 가까운 거리 {distance:.2f} m ({path})  →  {verdict} (비워 둘 거리 {args.clear:.2f} m)", flush=True)
     gap, neighbor = twin.nearest_shape(twin.footprints(stage, twin.STACK.rsplit("/", 1)[0]), shapes)
     print(f"  가장 가까운 가구까지 {gap:.2f} m ({'/'.join(neighbor.split('/')[:2])})" + ("  →  겹침" if gap <= 0.0 else ""), flush=True)
     if args.save:

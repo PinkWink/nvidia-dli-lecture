@@ -1,4 +1,4 @@
-"""강의 52: PL-2M 의 왼팔이 닿는 범위를 잽니다. 관절을 한계 안에서 무작위로 놓고, 끝 링크가 어디에 어느 방향으로 오는지 모읍니다.
+"""강의 52: PL-2M 의 왼팔이 닿는 범위를 잽니다. 관절을 한계 안에서 무작위로 놓고, end effector 가 어디에 어느 방향으로 오는지 모읍니다.
 
     ~/IsaacLab/isaaclab.sh -p 52_openarm_reach/reach_samples.py --headless                    # 2만 4천 가지 자세
     ~/IsaacLab/isaaclab.sh -p 52_openarm_reach/reach_samples.py --headless --save work/reach_samples.npy
@@ -36,12 +36,12 @@ hand = robot.body_names.index(HAND)
 
 
 def hand_pose():
-    """끝 링크의 자리와 방향 (로봇 기준)."""
+    """end effector 의 자리와 방향 (로봇 기준)."""
     return subtract_frame_transforms(robot.data.root_pos_w, robot.data.root_quat_w, robot.data.body_pos_w[:, hand], robot.data.body_quat_w[:, hand])
 
 
 zero = torch.zeros(1, device=robot.device)
-grasp = quat_from_euler_xyz(zero, zero + math.pi / 2.0, zero)        # 컵을 쥘 때의 손 방향: 손이 앞을 봄 (pitch 90°). 운반 자세의 방향과 3° 차이다
+grasp = quat_from_euler_xyz(zero, zero + math.pi / 2.0, zero)        # 컵을 쥘 때의 end effector 방향: end effector 가 앞을 봄 (pitch 90°). 운반 자세의 방향과 3° 차이다
 generator = torch.Generator(device=robot.device).manual_seed(0)
 rows = []
 for _ in range(6):
@@ -58,7 +58,7 @@ for _ in range(6):
     rows.append(torch.cat([position, orientation, robot.data.joint_pos[:, joints], turned[:, None]], dim=1).cpu().numpy())
 samples = np.concatenate(rows)
 position, turned = samples[:, :3], np.degrees(samples[:, -1])
-print(f"자세 {len(samples)}가지.  끝 링크가 간 범위: 앞 {position[:, 0].min():.2f} ~ {position[:, 0].max():.2f} m,  왼쪽 {position[:, 1].min():.2f} ~ {position[:, 1].max():.2f} m,  "
+print(f"자세 {len(samples)}가지.  end effector 가 간 범위: 앞 {position[:, 0].min():.2f} ~ {position[:, 0].max():.2f} m,  왼쪽 {position[:, 1].min():.2f} ~ {position[:, 1].max():.2f} m,  "
       f"높이 {position[:, 2].min():.2f} ~ {position[:, 2].max():.2f} m", flush=True)
 near = turned < 35.0
 print(f"그 가운데 쥐는 방향에서 35° 안인 것 {near.sum()}가지: 앞 {np.percentile(position[near, 0], 5):.2f} ~ {np.percentile(position[near, 0], 95):.2f} m,  "

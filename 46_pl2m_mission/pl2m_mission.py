@@ -11,12 +11,12 @@
     ~/isaacsim/python.sh 46_pl2m_mission/pl2m_mission.py --log run.json           # 참값 · 오도메트리 · 컵의 자리와 기울기 · 손의 기울기를 적어 둔다
 
 합친 것
-    강의 38   부스 (사람 모형은 충돌체)
+    강의 38   부스 (사람 모형은 collider)
     강의 44   라이다 · 바퀴 오도메트리
     강의 45   마커 6장 · 앞 카메라
-    강의 43   손가락의 묶음을 단단하게 · 손가락마다 자기 충돌 모양 · 손에 든 무게의 보상 (/payload)
+    강의 43   손가락의 mimic 제약을 단단하게 · 손가락마다 자기 collision · 손에 든 무게의 보상 (/payload)
 더한 것
-    손가락 안쪽에 평평한 패드를 덧댄다 (add_finger_pads). 가져온 충돌 모양만으로는 든 컵이 손 안에서 기울었다.
+    손가락 안쪽에 평평한 패드를 덧댄다 (add_finger_pads). 가져온 collision 만으로는 든 컵이 손 안에서 기울었다.
 """
 import argparse
 import math
@@ -68,14 +68,14 @@ from scene import CUP_FRICTION
 CUP_NAMES = [name for name, _, _ in make_booth.CUPS]
 # 손가락 안쪽에 덧대는 평평한 패드 (손가락 링크 기준, 왼쪽 손가락. 오른쪽 손가락은 y 의 부호가 반대)
 # x = 손가락의 폭 (쥐었을 때 컵의 세로 방향), y = 쥐는 방향, z = 손가락의 길이
-# 가져온 충돌 모양의 안쪽 면(y = -0.0078)보다 0.3 mm 앞으로 나오게 놓는다. 폭과 길이는 그 모양보다 3 mm 씩 작다
+# 가져온 collision 의 안쪽 면(y = -0.0078)보다 0.3 mm 앞으로 나오게 놓는다. 폭과 길이는 그 모양보다 3 mm 씩 작다
 FINGER_PAD = {"center": (0.0, -0.0061, 0.051), "size": (0.055, 0.004, 0.078)}
 
 
 def add_finger_pads(stage):
     """손가락 안쪽에 평평한 패드(얇은 상자)를 덧댄다. 컵의 옆면에 세로로 길게 닿는다.
 
-    가져온 충돌 모양(메시)은 컵에 한 점으로 닿았다. 두 손가락의 점이 같은 높이에 오면 컵이 그 두 점을 잇는 선을 축으로 돌았다 (강의 46 의 9절).
+    가져온 collision(메시)은 컵에 한 점으로 닿았다. 두 손가락의 점이 같은 높이에 오면 컵이 그 두 점을 잇는 선을 축으로 돌았다 (강의 46 의 9절).
     가져온 모양은 그대로 둔다. 패드는 그보다 0.3 mm 만 앞으로 나와 있어, 컵과는 패드가 먼저 닿고 다른 물체와의 충돌은 전과 같다.
     """
     material = UsdShade.Material(stage.GetPrimAtPath("/World/PhysicsMaterials/finger"))
@@ -118,7 +118,7 @@ class GripPoints:
 
 def prepare_grasp(stage, mesh_fingers=False):
     """강의 43 에서 찾은, 쥐기 위한 설정 넷 + 손가락 안쪽의 패드."""
-    grasp.set_finger_friction(stage, CUP_FRICTION)          # 손가락마다 자기 충돌 모양 + 마찰 1.2
+    grasp.set_finger_friction(stage, CUP_FRICTION)          # 손가락마다 자기 collision + 마찰 1.2
     grasp.stiffen_mimic(stage)                              # 둘째 손가락을 단단히 묶음
     grasp.add_payload_subscriber()                          # /payload: 손에 든 무게
     if not mesh_fingers:

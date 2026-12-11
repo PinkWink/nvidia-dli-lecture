@@ -4,7 +4,7 @@
     Ask         Qwen/Qwen3-VL-2B-Instruct                         영상 + 질문 → 글로 된 답
     Segment     shi-labs/oneformer_ade20k_swin_tiny               영상 → 픽셀마다 무엇인지
     Distance    depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf    영상 한 장 → 픽셀마다 거리 [m]
-    Find        google/owlv2-base-patch16-ensemble                영상 + 찾을 것의 이름 → 상자
+    Find        google/owlv2-base-patch16-ensemble                영상 + 찾을 것의 이름 → bounding box
 
 처음 부를 때 모델을 내려받는다 (~/.cache/huggingface, 넷을 합쳐 5 GB 쯤). 다음부터는 받아 둔 것을 쓴다.
 영상은 (높이, 너비, 3) 의 RGB 배열로 넣는다.
@@ -90,7 +90,7 @@ class Distance(Model):
 class Find(Model):
     """이름으로 찾기: find(image, ["a pink cup", "a person"]) → [(이름, 점수, (x1, y1, x2, y2))] 점수가 높은 것부터.
 
-    YOLO 처럼 미리 정한 종류가 아니라 글로 적은 아무 이름이나 찾는다 (학습이 필요 없다).
+    YOLO 처럼 미리 정한 class 가 아니라 글로 적은 아무 이름이나 찾는다 (학습이 필요 없다).
     """
     name = "google/owlv2-base-patch16-ensemble"
 
@@ -102,7 +102,7 @@ class Find(Model):
     def run(self, image, names, threshold=0.15):
         height, width = image.shape[:2]
         inputs = self.processor(text=[list(names)], images=Image.fromarray(image), return_tensors="pt").to(DEVICE)
-        side = max(height, width)                                      # 이 모델은 영상을 정사각형으로 채워서 본다. 상자도 그 크기로 돌려받는다
+        side = max(height, width)                                      # 이 모델은 영상을 정사각형으로 채워서 본다. bounding box 도 그 크기로 돌려받는다
         found = self.processor.image_processor.post_process_object_detection(self.model(**inputs), threshold=threshold, target_sizes=torch.tensor([[side, side]]))[0]
         rows = []
         for box, score, label in zip(found["boxes"].cpu().numpy(), found["scores"].cpu().numpy(), found["labels"].cpu().numpy()):

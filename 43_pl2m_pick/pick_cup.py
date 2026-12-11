@@ -8,13 +8,13 @@
     python3 43_pl2m_pick/pick_cup.py left --no-payload    # 집은 뒤 무게를 로봇에 알리지 않음
     python3 43_pl2m_pick/pick_cup.py left --mass 1.0      # 컵이 1 kg 이라고 알림 (시뮬레이터의 --cup-mass 와 맞출 것)
     python3 43_pl2m_pick/pick_cup.py left --put-back      # 들었다가 제자리에 다시 내려놓음
-    python3 43_pl2m_pick/pick_cup.py left --mass 1.0 --compare   # 든 채로 무게 알림을 껐다 켜서 손끝의 높이를 비교
+    python3 43_pl2m_pick/pick_cup.py left --mass 1.0 --compare   # 든 채로 무게 알림을 껐다 켜서 end effector 의 높이를 비교
 
 순서
-    1. 장면 알리기      탁자와 컵을 MoveIt 의 계획 장면에 넣는다
+    1. 장면 알리기      탁자와 컵을 MoveIt 의 planning scene 에 넣는다
     2. 그리퍼 열기
     3. 접근 시작 자리   컵의 뒤 10 cm, 손은 앞을 보고 옆에서 쥐는 방향 (자세 목표, MoveIt 이 경로를 계획)
-    4. 곧게 접근        손끝을 직선으로 컵까지 (직선 경로)
+    4. 곧게 접근        end effector 를 직선으로 컵까지 (직선 경로)
     5. 그리퍼 닫기      12 mm 까지 닫으라고 한다. 컵에 막혀 25 mm 쯤에서 멈추면 쥔 것
     6. 무게 알리기      로봇(시뮬레이터)에 손에 든 무게를 알린다. MoveIt 에는 컵이 손에 붙었다고 알린다
     7. 들기 · 빼기      4 cm 들고, 14 cm 뒤로 뺀다 (직선 경로)
@@ -122,7 +122,7 @@ class Picker(Arm):
         return result.position, result.reached_goal, result.stalled
 
     def straight(self, side, x, y, z, speed=0.3):
-        """손끝을 지금 자리에서 (x, y, z) 까지 직선으로 옮긴다. 직선의 몇 % 를 갈 수 있었는지 돌려준다."""
+        """end effector 를 지금 자리에서 (x, y, z) 까지 직선으로 옮긴다. 직선의 몇 % 를 갈 수 있었는지 돌려준다."""
         request = GetCartesianPath.Request()
         request.header.frame_id = BASE
         request.start_state.is_diff = True
@@ -142,7 +142,7 @@ class Picker(Arm):
         return answer.fraction if done.result().result.error_code.val == MoveItErrorCodes.SUCCESS else 0.0
 
     def to_pose(self, side, x, y, z, tries=3):
-        """손끝을 (x, y, z) 로, 앞을 보고 옆에서 쥐는 방향으로 보낸다 (MoveIt 이 경로를 계획)."""
+        """end effector 를 (x, y, z) 로, 앞을 보고 옆에서 쥐는 방향으로 보낸다 (MoveIt 이 경로를 계획)."""
         where, facing = pose_goal(side, (x, y, z), FORWARD)
         constraints = Constraints(position_constraints=[where], orientation_constraints=[facing])
         for _ in range(tries):
@@ -171,11 +171,11 @@ def main():
     parser.add_argument("--mass", type=float, default=CUP_MASS, help="로봇에 알릴 컵의 무게 [kg]")
     parser.add_argument("--no-payload", action="store_true", help="집은 뒤 무게를 로봇에 알리지 않음")
     parser.add_argument("--put-back", action="store_true", help="들었다가 제자리에 다시 내려놓음")
-    parser.add_argument("--compare", action="store_true", help="든 채로 무게 알림을 껐다 켜서 손끝의 높이를 비교함")
+    parser.add_argument("--compare", action="store_true", help="든 채로 무게 알림을 껐다 켜서 end effector 의 높이를 비교함")
     args = parser.parse_args()
     side = args.side
     name, (cx, cy, cz), _ = CUPS[side]
-    z = cz + GRASP["z_offset"]                                    # 손끝의 높이
+    z = cz + GRASP["z_offset"]                                    # end effector 의 높이
     finger, follower = f"openarm_{side}_finger_joint1", f"openarm_{side}_finger_joint2"
 
     rclpy.init()
@@ -190,7 +190,7 @@ def main():
     fraction = arm.straight(side, cx, cy, z)
     arm.settle(0.5)
     at = arm.tip_pose(side)[0]
-    print(f"4. 곧게 접근 {-GRASP['pre_offset_x'] * 100:.0f} cm  →  직선의 {fraction * 100:.0f} % 를 감, 손끝 ({at[0]:.3f}, {at[1]:.3f}, {at[2]:.3f})")
+    print(f"4. 곧게 접근 {-GRASP['pre_offset_x'] * 100:.0f} cm  →  직선의 {fraction * 100:.0f} % 를 감, end effector ({at[0]:.3f}, {at[1]:.3f}, {at[2]:.3f})")
     if fraction < 0.9:
         sys.exit("  직선으로 갈 수 없음")
     position, reached, stalled = arm.grip(side, GRASP["close"])
@@ -211,11 +211,11 @@ def main():
     arm.settle(1.5)
     reached, _ = arm.tip_pose(side)
     wanted = (cx + GRASP["retreat_x"], cy, z + GRASP["lift_z"])
-    print(f"   손끝의 높이 {reached[2]:.4f} m (목표 {wanted[2]:.4f}, 차이 {(reached[2] - wanted[2]) * 1000:+.1f} mm),  손가락 {arm.measured.get(finger, 0.0) * 1000:.1f} mm")
+    print(f"   end effector 의 높이 {reached[2]:.4f} m (목표 {wanted[2]:.4f}, 차이 {(reached[2] - wanted[2]) * 1000:+.1f} mm),  손가락 {arm.measured.get(finger, 0.0) * 1000:.1f} mm")
     if args.compare:                                              # 같은 팔 자세에서, 알리는 무게만 바꿔 본다
         import math
         print("   팔 관절 1 ~ 7 [°]: " + " ".join(f"{math.degrees(arm.measured[f'openarm_{side}_joint{i}']):.1f}" for i in range(1, 8)))
-        print(f"   {'알린 무게[kg]':>12} {'손끝의 높이[m]':>13} {'내려간 거리[mm]':>13}")
+        print(f"   {'알린 무게[kg]':>12} {'end effector 높이[m]':>13} {'내려간 거리[mm]':>12}")
         first = None
         for mass in (args.mass, args.mass / 2, 0.0, args.mass):
             arm.tell_payload(side, mass)

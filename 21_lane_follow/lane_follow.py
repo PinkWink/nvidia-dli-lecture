@@ -9,7 +9,7 @@
         /lane/debug         sensor_msgs/Image    알아본 결과를 색으로 겹치고, 목표 지점을 그린 그림 (RViz2 로 본다)
 
 하는 일 (영상 한 장마다)
-    1. 영상을 320 × 180 으로 줄여 강의 20 의 모델(road_seg.onnx)에 넣는다 → 픽셀마다 종류 번호
+    1. 영상을 320 × 180 으로 줄여 강의 20 의 모델(road_seg.onnx)에 넣는다 → 픽셀마다 class 번호
     2. 로봇 앞 약 0.2 ~ 0.3 m 를 보는 띠(행 105 ~ 135)에서 중앙선과 도로의 오른쪽 끝을 찾는다
     3. 그 둘의 가운데(= 오른쪽 차로의 가운데)가 화면 가운데에 오도록 방향을 튼다
 
@@ -30,14 +30,14 @@ from sensor_msgs.msg import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.abspath(os.path.join(HERE, "..", "work", "road_model", "road_seg.onnx"))
 WIDTH, HEIGHT, MEAN, STD = 320, 180, 0.5, 0.25            # 강의 20 의 train.py 와 같은 값
-ROAD, LANE = 2, 3                                         # 종류 번호: 2 도로, 3 중앙선, 4 횡단보도 (2 이상이면 차가 다니는 곳)
+ROAD, LANE = 2, 3                                         # class 번호: 2 도로, 3 중앙선, 4 횡단보도 (2 이상이면 차가 다니는 곳)
 ROWS = (105, 135)                                         # 목표를 찾는 띠 (모델 출력의 행). 로봇 앞 약 0.2 ~ 0.3 m
 LANE_WIDTH = 190.0                                        # 그 거리에서 차로 하나(0.2 m)가 차지하는 폭 [픽셀]
 PALETTE = np.array([(40, 40, 48), (232, 150, 190), (90, 96, 110), (250, 204, 60), (255, 255, 255)], dtype=np.uint8)   # RGB
 
 
 def segment(net, rgb):
-    """RGB 영상 한 장 → 종류 번호 그림 (180 × 320)."""
+    """RGB 영상 한 장 → class 번호 그림 (180 × 320)."""
     small = cv2.resize(rgb, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA)
     x = ((small.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1)[None]
     net.setInput(x)
@@ -77,7 +77,7 @@ class LaneFollow(Node):
         if not os.path.exists(model):
             raise SystemExit(f"모델이 없습니다: {model}\n먼저 실행:  ~/isaacsim/python.sh 20_road_segmentation/train.py")
         self.net = cv2.dnn.readNetFromONNX(model)
-        self.error = 0.0                                  # 마지막으로 본 목표의 치우침 (−1 왼쪽 끝 ~ +1 오른쪽 끝)
+        self.error = 0.0                                  # 마지막으로 본 목표의 error (−1 왼쪽 끝 ~ +1 오른쪽 끝)
         self.count = 0
         self.lost = 0
         self.command = self.create_publisher(Twist, "/cmd_vel", 10)
@@ -132,7 +132,7 @@ class LaneFollow(Node):
     def report(self):
         if self.count:
             state = "차선 추종" if self.lost < 30 else "도로를 놓쳐 정지"
-            self.get_logger().info(f"{state}: 영상 {self.count / 2.0:.0f} 장/초, 치우침 {self.error:+.2f}")
+            self.get_logger().info(f"{state}: 영상 {self.count / 2.0:.0f} 장/초, error {self.error:+.2f}")
         self.count = 0
 
     def stop(self):

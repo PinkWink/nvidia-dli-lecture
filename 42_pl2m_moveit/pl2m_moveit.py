@@ -2,7 +2,7 @@
 
     source /opt/ros/jazzy/setup.bash                                     # Isaac Sim 보다 먼저
     ~/isaacsim/python.sh 42_pl2m_moveit/pl2m_moveit.py                   # 로봇만
-    ~/isaacsim/python.sh 42_pl2m_moveit/pl2m_moveit.py --obstacle        # 왼팔이 지나는 길에 기둥과 컵을 둔다
+    ~/isaacsim/python.sh 42_pl2m_moveit/pl2m_moveit.py --obstacle        # 왼팔이 지나는 경로에 기둥과 컵을 둔다
     ~/isaacsim/python.sh 42_pl2m_moveit/pl2m_moveit.py --compensate left # 왼팔만 중력 보상 (오른팔과 비교)
     ~/isaacsim/python.sh 42_pl2m_moveit/pl2m_moveit.py --obstacle --gui  # 창으로
 """
@@ -17,7 +17,7 @@ REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--obstacle", action="store_true", help="왼팔이 지나는 길에 기둥과 컵을 둔다")
+    parser.add_argument("--obstacle", action="store_true", help="왼팔이 지나는 경로에 기둥과 컵을 둔다")
     parser.add_argument("--compensate", choices=["both", "left", "none"], default="both", help="중력 보상을 넣을 팔")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다")
     parser.add_argument("--seconds", type=float, help="이 시간만큼만 돌리고 끝낸다 (없으면 Ctrl+C 나 창을 닫을 때까지)")

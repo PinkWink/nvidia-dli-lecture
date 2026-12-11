@@ -1,12 +1,12 @@
-"""강의 35: Nav2 가 "받을 준비" 가 됐는지 확인한 뒤에 준비 시작을 보내고, 정말 켜졌는지 다시 확인합니다.
+"""강의 35: Nav2 가 "받을 준비" 가 됐는지 확인한 뒤에 lifecycle startup 을 보내고, 정말 켜졌는지 다시 확인합니다.
 
     python3 start_nav2.py pinky1 pinky2          # two_pinky_nav2.launch.py 가 대신 실행해 줍니다
 
 로봇 하나, 묶음 하나(localization · navigation)마다
-    1. 기다리기   관리자(lifecycle_manager)와 각 노드 사이의 서비스가 연결될 때까지
-                  = 노드의 change_state 서비스에 서버 1개(노드)와 클라이언트 1개(관리자)가 보일 때까지
-    2. 시작       관리자의 manage_nodes 에 STARTUP 을 보냄
-    3. 확인       관리자의 is_active 에 물어봄. 아니면 RESET 뒤 2 부터 다시 (최대 3번)
+    1. 기다리기   lifecycle manager(lifecycle_manager)와 각 노드 사이의 서비스가 연결될 때까지
+                  = 노드의 change_state 서비스에 서버 1개(노드)와 클라이언트 1개(lifecycle manager)가 보일 때까지
+    2. 시작       lifecycle manager 의 manage_nodes 에 STARTUP 을 보냄
+    3. 확인       lifecycle manager 의 is_active 에 물어봄. 아니면 RESET 뒤 2 부터 다시 (최대 3번)
 """
 import sys
 import time
@@ -24,7 +24,7 @@ CALL_LIMIT = 60.0                # 서비스 응답을 기다리는 최대 시�
 
 
 def connected(node, robot, group):
-    """관리자와 이 묶음의 모든 노드가 서로 연결됐는가 (ROS 2 그래프에서 세어 본다)."""
+    """lifecycle manager 와 이 묶음의 모든 노드가 서로 연결됐는가 (ROS 2 그래프에서 세어 본다)."""
     if node.count_services(f"/{robot}/lifecycle_manager_{group}/manage_nodes") < 1:
         return False
     for name in GROUPS[group]:

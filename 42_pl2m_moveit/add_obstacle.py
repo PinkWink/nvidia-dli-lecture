@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""강의 42: 장애물을 MoveIt 의 계획 장면(planning scene)에 넣거나 뺍니다.
+"""강의 42: 장애물을 MoveIt 의 planning scene 에 넣거나 뺍니다.
 
     python3 42_pl2m_moveit/add_obstacle.py            # 넣기
     python3 42_pl2m_moveit/add_obstacle.py --remove   # 빼기

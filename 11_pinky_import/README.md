@@ -306,7 +306,7 @@ r_wheel_joint          Y        0.00     0.443
 - 10 ~ 13번 줄: `xacro:insert_robot` — 본체 파일에 정의된 매크로를 **부름**. 여기서 로봇 전체가 만들어짐
     - 이 13줄이 시작점. → 결과는 294줄의 pinky.urdf
 
-### `insert_wheel` 바퀴를 찍어 내는 틀
+### `insert_wheel` 바퀴를 찍어 내는 macro
 
 - `work/pinky_description/urdf/pinky.urdf.xacro` 33 ~ 34 · 42 ~ 44 · 54 ~ 59 · 62 ~ 63번 줄
 
@@ -333,9 +333,9 @@ r_wheel_joint          Y        0.00     0.443
 - 34 · 54 · 56번 줄: `${side}_wheel` — 받은 값이 이름에 들어감 → l_wheel, r_wheel
 - 58번 줄: `${dir*0.04055}` — 계산식. dir 이 1 이면 왼쪽(+y), -1 이면 오른쪽(-y)
     - 좌표 규칙은 8-1 과 같음. x 앞 · y 왼쪽 · z 위
-- 62 ~ 63번 줄: 틀을 **두 번** 부름 → 좌우 바퀴가 같은 모양으로, 위치만 뒤집혀 만들어짐
+- 62 ~ 63번 줄: macro 를 **두 번** 부름 → 좌우 바퀴가 같은 모양으로, 위치만 뒤집혀 만들어짐
     - side=l dir=1 → y = `+0.04055` side=r dir=-1 → y = `-0.04055`
-- 42 ~ 44번 줄: **주의** — 바퀴의 충돌 모양이 원기둥이 아니라 **공** (반지름 0.028 m)
+- 42 ~ 44번 줄: **주의** — 바퀴의 collision 이 원기둥이 아니라 **공** (반지름 0.028 m)
     - 강의 11 의 Differential Controller 에 넣은 `wheel radius 0.028` 이 이 값
     - 바닥과 한 점에서 닿음. 캐스터 바퀴도 공 (0.0065 m)
 
@@ -409,6 +409,6 @@ r_wheel_joint          Y        0.00     0.443
 |---|---|---|
 | xacro | 매크로 · 계산식 · 조건이 있는 URDF | xacro 명령으로 풀어 .urdf 한 개로 만든 뒤 가져옴 |
 | 준비 | colcon build → source → xacro | source 를 빼면 $(find …) 가 패키지를 못 찾음 |
-| 바퀴 | insert_wheel 을 두 번 불러 좌우를 만듦 | 충돌 모양은 공, 반지름 0.028 m = wheel radius |
+| 바퀴 | insert_wheel 을 두 번 불러 좌우를 만듦 | collision 은 공, 반지름 0.028 m = wheel radius |
 | base_footprint | 바닥 위 로봇의 자리 (빈 링크) | base_link 는 0.028 m 위.  로봇 위치 = base_footprint |
 | 센서 자리 | 빈 링크로 좌표만 정해 둠 | 라이다는 180도 돌아가 있음.  카메라는 8도 아래로 |

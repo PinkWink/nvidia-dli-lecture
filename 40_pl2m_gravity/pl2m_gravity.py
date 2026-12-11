@@ -6,7 +6,7 @@
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test sag        # 중력 처리 네 가지로 자세별 처짐
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test load       # 바퀴와 캐스터가 바닥에서 받는 힘
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test wrong      # 흔한 실수 둘: 6칸 밀림, 중력을 끈 채 보상
-    ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test solver     # 구동만일 때의 처짐과 솔버 반복 횟수
+    ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test solver     # drive 만일 때의 처짐과 솔버 반복 횟수
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --test motion     # 팔이 움직이는 동안의 오차
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py                   # 약한 팔(kp 50)로, 왼팔에만 보상을 넣은 시연
     ~/isaacsim/python.sh 40_pl2m_gravity/pl2m_gravity.py --gui             # 같은 시연을 창으로
@@ -23,7 +23,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
-ROOT = "/World/pl2m/base_footprint"                  # 관절체(Articulation)의 뿌리
+ROOT = "/World/pl2m/base_footprint"                  # articulation 의 root
 HANDS = {"left": "/World/pl2m/openarm_left_hand", "right": "/World/pl2m/openarm_right_hand"}
 GRAVITY = 9.81                                       # 중력 가속도 [m/s²] (장면의 값)
 GROUND_LINKS = ["left_wheel", "right_wheel", "front_left_caster", "front_right_caster", "rear_left_caster", "rear_right_caster"]
@@ -78,7 +78,7 @@ def set_arm_gains(stage, kp, kv):
 class GravityCompensation:
     """물리 스텝마다, 지금 자세에서 중력을 버티는 데 드는 힘을 팔 관절에 더한다. Play 뒤에 만든다.
 
-    위치 구동(kp · kv)은 그대로 일하고, 이 힘은 거기에 더해진다. enabled 를 False 로 하면 0 을 넣는다.
+    position drive(kp · kv)는 그대로 일하고, 이 힘은 거기에 더해진다. enabled 를 False 로 하면 0 을 넣는다.
     """
 
     def __init__(self, joints=ARM_JOINTS, coriolis=False, shift=None):
@@ -86,14 +86,14 @@ class GravityCompensation:
         self.robot = self.physics.create_articulation_view(ROOT)
         self.names = list(self.robot.shared_metatype.dof_names)
         self.dofs = np.array([self.names.index(name) for name in joints], dtype=int)
-        # 바닥에 고정되지 않은 로봇은 앞 6칸이 뿌리(힘 3 + 모멘트 3)이고, 관절은 그 뒤에 온다
+        # 바닥에 고정되지 않은 로봇은 앞 6칸이 root(힘 3 + 모멘트 3)이고, 관절은 그 뒤에 온다
         self.shift = (0 if self.robot.shared_metatype.fixed_base else 6) if shift is None else shift
         self.enabled, self.coriolis = True, coriolis
         self._every = np.arange(self.robot.count)
         self._sub = omni.physx.get_physx_interface().subscribe_physics_step_events(self._on_step)
 
     def raw(self):
-        """PhysX 가 계산한 값 그대로: 뿌리 6칸 + 관절 (바닥에 고정된 로봇은 관절만)."""
+        """PhysX 가 계산한 값 그대로: root 6칸 + 관절 (바닥에 고정된 로봇은 관절만)."""
         return self.robot.get_gravity_compensation_forces()[0].copy()
 
     def forces(self):
@@ -180,7 +180,7 @@ def gravity_torque(stage, compensation, joint_name):
     local = Gf.Rotation(Gf.Quatd(joint.GetLocalRot1Attr().Get())).TransformDir(Gf.Vec3d(*[float(joint.GetAxisAttr().Get() == a) for a in "XYZ"]))
     axis = frame.TransformDir(local).GetNormalized()
     after = [child]                                               # 이 관절 뒤에 달린 링크 모두
-    for name, parent in zip(names, parents):                      # 링크 이름은 뿌리에서 가까운 순서로 온다
+    for name, parent in zip(names, parents):                      # 링크 이름은 root 에서 가까운 순서로 온다
         if parent in after and name not in after:
             after.append(name)
     rows, up = [], Gf.Vec3d(0, 0, 1)
@@ -204,7 +204,7 @@ def start(arm_gravity=True, gains=None, compensate=False, scale=False, iteration
     prepare_pl2m(stage, arm_gravity=arm_gravity)
     if gains:
         set_arm_gains(stage, *gains)
-    if iterations:                                                # 관절체의 솔버 반복 횟수 (가져온 로봇의 값은 32)
+    if iterations:                                                # articulation 의 솔버 반복 횟수 (가져온 로봇의 값은 32)
         PhysxSchema.PhysxArticulationAPI.Apply(stage.GetPrimAtPath(ROOT)).CreateSolverPositionIterationCountAttr(iterations)
     if scale:
         GroundScale.prepare(stage)
@@ -247,7 +247,7 @@ def test_formula():
 
 
 def test_compare(out=None):
-    """왼팔에만 중력 보상을 넣고 두 팔을 같은 자세로 움직인다. 오른팔은 구동만으로 버틴다. 위치와 토크를 스텝마다 적는다."""
+    """왼팔에만 중력 보상을 넣고 두 팔을 같은 자세로 움직인다. 오른팔은 drive 만으로 버틴다. 위치와 토크를 스텝마다 적는다."""
     stage, sim, compensation, _ = start(compensate=True, joints=LEFT_ARM)
     mirror, log, clock = np.array(MIRROR, dtype=float), [], sim.time
 
@@ -255,8 +255,8 @@ def test_compare(out=None):
         left, right = compensation.state(LEFT_ARM), [value * mirror for value in compensation.state(RIGHT_ARM)]
         log.append((sim.time - clock, left, right))
     sub = omni.physx.get_physx_interface().subscribe_physics_step_events(record)
-    print(f"{'':<10} {'':<6} {'왼팔 (구동 + 보상)':<30} {'오른팔 (구동만)':<22} {'오른손이':>8}", flush=True)
-    print(f"{'자세':<8} {'관절':>4} {'오차[°]':>8} {'구동[N·m]':>9} {'보상[N·m]':>9} {'오차[°]':>10} {'구동[N·m]':>9} {'더 낮음[mm]':>12}", flush=True)
+    print(f"{'':<10} {'':<6} {'왼팔 (drive + 보상)':<32} {'오른팔 (drive 만)':<24} {'오른손이':>8}", flush=True)
+    print(f"{'자세':<8} {'관절':>4} {'오차[°]':>8} {'drive[N·m]':>11} {'보상[N·m]':>9} {'오차[°]':>10} {'drive[N·m]':>11} {'더 낮음[mm]':>12}", flush=True)
     marks = []
     for pose, hold in (("forward", 2.5), ("side", 2.5), ("carry", 2.5), ("down", 1.5)):
         marks.append((sim.time - clock, POSE_LABELS[pose]))
@@ -281,8 +281,8 @@ def test_read():
     stage, sim, compensation, _ = start(arm_gravity=False, compensate=True)
     compensation.enabled = False
     raw = compensation.raw()
-    print(f"값의 개수 {len(raw)} = 뿌리 6 + 관절 {len(compensation.names)}", flush=True)
-    print(f"{'자세':<8} {'뿌리 위쪽 힘[N]':>12} {'뿌리 앞뒤 모멘트[N·m]':>18}   왼팔 관절 1 ~ 7 [N·m]", flush=True)
+    print(f"값의 개수 {len(raw)} = root 6 + 관절 {len(compensation.names)}", flush=True)
+    print(f"{'자세':<8} {'root 위쪽 힘[N]':>14} {'root 앞뒤 모멘트[N·m]':>20}   왼팔 관절 1 ~ 7 [N·m]", flush=True)
     for pose in POSE_LABELS:
         move_arms(stage, sim, pose, 1.5)
         sim.run(1.0)
@@ -292,7 +292,7 @@ def test_read():
 
 
 MODES = [("중력 끔 (강의 39)", dict(arm_gravity=False)),
-         ("중력 켬, 구동만", dict()),
+         ("중력 켬, drive 만", dict()),
          ("중력 켬, kp 4배", dict(gains=(STIFF_KP, STIFF_KV))),
          ("중력 켬 + 보상", dict(compensate=True))]
 
@@ -344,7 +344,7 @@ def test_load(out=None):
 def test_wrong():
     """보상을 넣을 때 하기 쉬운 실수 둘. 팔을 앞으로 뻗은 자세에서 관절 오차를 본다."""
     cases = [("바르게: 중력 켬 + 보상", dict(compensate=True)),
-             ("실수 1: 뿌리 6칸을 건너뛰지 않음", dict(compensate=True, shift=0)),
+             ("실수 1: root 6칸을 건너뛰지 않음", dict(compensate=True, shift=0)),
              ("실수 2: 중력을 끈 채 보상", dict(arm_gravity=False, compensate=True))]
     print(f"{'경우':<24} {'가장 큰 관절 오차[°]':>16} {'왼팔 1번 관절 오차[°]':>18} {'손 높이[m]':>10}", flush=True)
     for name, options in cases:
@@ -359,7 +359,7 @@ def test_wrong():
 def test_solver():
     """팔을 앞으로 뻗고, 솔버 반복 횟수를 바꿔 가며 왼팔 1번 관절의 처짐을 잰다. 어림값은 (중력을 버티는 힘) / kp."""
     print(f"{'경우':<14} {'반복 횟수':>6} {'왼팔 1번 관절 오차[°]':>18} {'버티는 힘 / kp [°]':>16}", flush=True)
-    for name, options in (("중력 켬, 구동만", dict()), ("중력 켬 + 보상", dict(compensate=True))):
+    for name, options in (("중력 켬, drive 만", dict()), ("중력 켬 + 보상", dict(compensate=True))):
         for iterations in (4, 32, 64, 255):
             stage, sim, compensation, _ = start(iterations=iterations, **options)
             reader = compensation or GravityCompensation()
@@ -375,7 +375,7 @@ def test_solver():
 def test_motion():
     """내린 자세에서 앞으로 뻗기까지 1.5초에 옮기는 동안, 목표와 가장 크게 벌어진 각도를 잰다."""
     cases = [("중력 끔 (강의 39)", dict(arm_gravity=False)),
-             ("중력 켬, 구동만", dict()),
+             ("중력 켬, drive 만", dict()),
              ("중력 켬 + 보상", dict(compensate=True)),
              ("중력 켬 + 보상(움직임 포함)", dict(compensate=True, coriolis=True))]
     print(f"{'경우':<20} {'움직이는 동안 최대[°]':>16} {'멈춘 뒤 2초[°]':>14}", flush=True)
@@ -396,7 +396,7 @@ def test_motion():
 def demo():
     """약한 팔(kp 50)로, 왼팔에만 중력 보상을 넣고 두 팔을 같은 자세로 움직인다. 게인이 약할수록 차이가 잘 보인다."""
     stage, sim, compensation, _ = start(gains=(SOFT_KP, SOFT_KV), compensate=True, joints=LEFT_ARM)
-    print(f"{'자세':<8} {'왼팔(보상) 오차[°]':>16} {'오른팔(구동만) 오차[°]':>18} {'왼손 높이[m]':>11} {'오른손 높이[m]':>12}", flush=True)
+    print(f"{'자세':<8} {'왼팔(보상) 오차[°]':>16} {'오른팔(drive 만) 오차[°]':>20} {'왼손 높이[m]':>11} {'오른손 높이[m]':>12}", flush=True)
     for pose in ("forward", "side", "forward", "down"):
         move_arms(stage, sim, pose, 2.0)
         sim.run(2.5)

@@ -15,7 +15,7 @@
 ### 이번 강의의 결과
 
 - 컵 세 개를 음료대 위 아무 데나 놓았음. 로봇이 다가가는 동안 머리 카메라의 영상에서 컵을 찾고, 로봇 기준으로 어디 있는지를 숫자로 냄.
-- 오른쪽 화면의 상자 위 글자가 컵의 이름과 점수, 아래 글자가 로봇 기준의 자리(앞, 왼쪽)임.
+- 오른쪽 화면의 bounding box 위 글자가 컵의 이름과 점수, 아래 글자가 로봇 기준의 자리(앞, 왼쪽)임.
 
 ### 강의 46 에서 남은 것
 
@@ -35,12 +35,12 @@ CUPS = {                                      # 음료대 위의 컵: 가운데 
 | 단계 | NVIDIA 과정 (Isaac for Manipulation) | 이 강의 |
 |---|---|---|
 | 물체 찾기 | RT-DETR (SyntheticaDETR) | YOLO11n |
-| 물체의 자리 | FoundationPose: 위치와 방향 | 상자 + 깊이 영상: 위치만 |
+| 물체의 자리 | FoundationPose: 위치와 방향 | bounding box + 깊이 영상: 위치만 |
 | 잡는 자세 | Grasp Editor 로 만든 파일 | 강의 43 의 값 (옆에서 쥠) |
 | 팔의 경로 | cuMotion | MoveIt (강의 42) |
 
 - 둘 다 합성 데이터로 학습한 모델로 물체를 찾음. NVIDIA 쪽은 단계마다 GPU 를 쓰는 큰 모델이라, 그 과정의 설정 문서는 시뮬레이터 쪽에만 GPU 메모리 25 GB 이상을 요구함.
-- 컵은 세워 둔 원기둥이라 방향을 알 필요가 없음. 위치만 구하면 되므로 상자와 깊이 영상으로 충분함.
+- 컵은 세워 둔 원기둥이라 방향을 알 필요가 없음. 위치만 구하면 되므로 bounding box 와 깊이 영상으로 충분함.
 - 이 방법은 PL-2M 의 원본 저장소가 쓰는 방법임 (`warehouse_lecture/vision/yolo_detector.py`).
 
 ### 만드는 것
@@ -49,7 +49,7 @@ CUPS = {                                      # 음료대 위의 컵: 가운데 
 |---|---|---|
 | `pl2m_vision.py` | Isaac Sim | 강의 46 의 장면 + 머리 카메라 (색 · 깊이) |
 | `make_dataset.py` | Isaac Sim | 학습 데이터 400장 |
-| `locate.py` | ROS 2 | 상자 + 깊이 → 로봇 기준의 자리 (계산만) |
+| `locate.py` | ROS 2 | bounding box + 깊이 → 로봇 기준의 자리 (계산만) |
 | `cup_detector.py` | ROS 2 | 영상에서 컵을 찾아 자리를 냄 |
 | `check_cups.py` | ROS 2 | 구한 자리를 참값과 견줌 |
 
@@ -123,7 +123,7 @@ encoding: 32FC1
 ### 색 영상과 깊이 영상
 
 - 왼쪽이 색, 오른쪽이 깊이임. 깊이는 가까울수록 노랗게 그렸음.
-- 흰 상자 안의 가운데 부분에서 읽은 거리가 0.49 m 임. 컵의 보이는 면까지의 거리임.
+- 흰 bounding box 안의 가운데 부분에서 읽은 거리가 0.49 m 임. 컵의 보이는 면까지의 거리임.
 - 분홍 컵은 분홍 상판 위에 있음. 색만으로 컵을 가려내기 어려운 장면임.
 
 ## 3. 학습 데이터 만들기
@@ -137,7 +137,7 @@ encoding: 32FC1
 ```text
 부스에서 400장을 만듭니다 → /home/내이름/nvidia-dli-lecture/work/cup_yolo
 저장: 영상 400장 (학습 360, 검증 40), 53초
-상자: cup_pink 279개,  cup_blue 278개,  cup_yellow 288개,  컵이 없는 영상 12장
+bounding box: cup_pink 279개,  cup_blue 278개,  cup_yellow 288개,  컵이 없는 영상 12장
 ```
 
 - 터미널 1 의 Isaac Sim 은 끄고 실행함. 부스에서 컵과 카메라의 자리를 바꿔 가며 400장을 찍음.
@@ -155,12 +155,12 @@ encoding: 32FC1
 |---|---|---|
 | 무작위 규칙 | Replicator 의 그래프 (`rep.trigger.on_frame`) | 파이썬 반복문에서 직접 |
 | 한 장 찍기 | `rep.orchestrator.run_until_complete` | `rep.orchestrator.step` |
-| 정답 저장 | `KittiWriter` | Annotator 에서 읽어 직접 적음 |
+| label 저장 | `KittiWriter` | Annotator 에서 읽어 직접 적음 |
 
 - 그래프 방식은 짧지만 "상판 위에서 서로 겹치지 않게" 같은 조건을 적기 어려움.
 - 반복문 방식은 조건을 파이썬으로 그대로 적음. 장면을 바꾸고 `step` 을 부르면 한 장이 찍힘.
 
-### 코드: 한 장을 찍고 정답을 적음
+### 코드: 한 장을 찍고 label 을 적음
 
 ```python
 rep.orchestrator.step(rt_subframes=4)
@@ -172,8 +172,8 @@ for box in found["data"]:
     lines.append(f"{CLASSES.index(name)} {(box['x_min'] + box['x_max']) / 2 / SIZE[0]:.6f} ...")
 ```
 
-- `boxes_out` 은 `bounding_box_2d_tight` Annotator 임. 보이는 부분만 감싼 상자를 줌.
-- 컵에 붙여 둔 이름(`add_labels`)이 `idToLabels` 로 돌아옴. 그 이름의 번호와 상자를 YOLO 형식 한 줄로 적음.
+- `boxes_out` 은 `bounding_box_2d_tight` Annotator 임. 보이는 부분만 감싼 bounding box 를 줌.
+- 컵에 붙여 둔 이름(`add_labels`)이 `idToLabels` 로 돌아옴. 그 이름의 번호와 bounding box 를 YOLO 형식 한 줄로 적음.
 
 ## 4. 학습
 
@@ -263,20 +263,20 @@ for box, number, score in zip(result.boxes.xyxy.cpu().numpy(), result.boxes.cls.
     center = cup_center(box, depth, self.matrix, self.base_from_camera, self.push)
 ```
 
-- YOLO 가 주는 것은 상자(픽셀)와 이름, 점수임. 여기에 `cup_center` 가 구한 자리를 붙여 `/vision/detections` 로 냄.
+- YOLO 가 주는 것은 bounding box(픽셀)와 이름, 점수임. 여기에 `cup_center` 가 구한 자리를 붙여 `/vision/detections` 로 냄.
 - 메시지 형식은 원본의 `warehouse_interfaces/Detection3DArray` 임. 원본의 다른 프로그램이 같은 토픽을 받아 쓸 수 있음.
 
-## 6. 상자와 깊이로 자리 구하기
+## 6. bounding box 와 깊이로 자리 구하기
 
 ### 픽셀에서 점으로
 
-- 첫 줄은 픽셀 하나와 그 깊이로 카메라 기준의 점을 구하는 식임. fx · fy · cx · cy 는 `camera_info` 에 있는 렌즈 값임 (이 카메라는 fx = fy = 415.7, cx = 320, cy = 240).
+- 첫 줄은 픽셀 하나와 그 깊이로 카메라 기준의 점을 구하는 식임. fx · fy · cx · cy 는 `camera_info` 에 있는 camera intrinsics 임 (이 카메라는 fx = fy = 415.7, cx = 320, cy = 240).
 - 셋째 줄은 그 점을 로봇 기준으로 옮김. 카메라가 달린 자리는 `/tf` 에서 한 번만 읽음. 카메라가 몸통에 고정돼 있어 바뀌지 않음.
 
 ### 깊이는 보이는 면까지임
 
-- 파란 점은 상자 안의 픽셀을 하나씩 점으로 바꾼 것임. 컵의 앞면과 윗면, 뒤의 상판이 보임.
-- 상자의 가운데 픽셀로 나가는 선은 컵의 앞면에서 멈춤 (주황 점). 컵의 가운데는 거기서 더 들어간 곳임.
+- 파란 점은 bounding box 안의 픽셀을 하나씩 점으로 바꾼 것임. 컵의 앞면과 윗면, 뒤의 상판이 보임.
+- bounding box 의 가운데 픽셀로 나가는 선은 컵의 앞면에서 멈춤 (주황 점). 컵의 가운데는 거기서 더 들어간 곳임.
 - 같은 선 위에서 컵의 반지름(2.5 cm)만큼 더 보낸 점이 초록 점임. 참값(+)과 3.4 mm 떨어져 있음.
 
 ### 코드
@@ -291,7 +291,7 @@ point = point * (1.0 + push / np.linalg.norm(point))
 return to_base(point, base_from_camera)
 ```
 
-- 깊이는 상자의 가운데 부분에서 중앙값을 씀. 상자의 가장자리에는 컵 뒤의 배경이 섞임.
+- 깊이는 bounding box 의 가운데 부분에서 중앙값을 씀. bounding box 의 가장자리에는 컵 뒤의 배경이 섞임.
 - `push` 가 컵의 반지름임. 원본 저장소는 물체마다 이 값을 표로 둠 (`HALF_DEPTH`).
 
 ## 7. 얼마나 정확한가
@@ -332,7 +332,7 @@ cup_pink            20     0.93     0.649   +0.136       -1.3    +0.2    +0.1   
 cup_yellow          20     0.94     0.743   +0.253       -1.1    +1.7    +0.9       2.0
 ```
 
-- 터미널 1 을 `--shuffle 3` 으로 다시 띄운 결과임. 숫자는 무작위 씨앗이고, 같은 숫자면 같은 자리에 놓임.
+- 터미널 1 을 `--shuffle 3` 으로 다시 띄운 결과임. 숫자는 무작위 seed 이고, 같은 숫자면 같은 자리에 놓임.
 - `--cups cup_pink=7.60,-1.60` 처럼 자리를 직접 줄 수도 있음.
 
 ### 열두 가지 경우
@@ -364,7 +364,7 @@ cup_yellow          20     0.94     0.743   +0.253       -1.1    +1.7    +0.9   
 | 파란 컵 (앞) | 0.93 | 3.2 mm | +1.4 mm |
 | 분홍 컵 (6 cm 뒤) | 0.54 | 8.7 mm | +34.0 mm |
 
-- 뒤의 컵은 윗부분만 보임. 상자가 그 부분만 감싸므로 상자의 가운데가 컵의 가운데보다 3.4 cm 높게 나옴.
+- 뒤의 컵은 윗부분만 보임. bounding box 가 그 부분만 감싸므로 bounding box 의 가운데가 컵의 가운데보다 3.4 cm 높게 나옴.
 - 점수도 0.54 로 내려가 기준인 0.5 에 가까움. 이 실행에서는 영상 20장 가운데 4장에서만 찾았음. 점수가 낮은 컵은 가려졌을 수 있다고 보고, 앞의 컵을 먼저 치우거나 다른 쪽에서 봐야 함.
 
 ## 8. 해 볼 것
@@ -381,7 +381,7 @@ cup_yellow          20     0.94     0.743   +0.253       -1.1    +1.7    +0.9   
 ### 기억할 것
 
 - 머리 카메라는 색과 깊이를 같은 시각으로 냄. 받는 쪽은 시각이 같은 둘을 짝지음.
-- YOLO 는 영상에서 상자를 줌. 상자의 가운데 픽셀과 깊이로 카메라 기준의 점이 나오고, `/tf` 로 로봇 기준이 됨.
+- YOLO 는 영상에서 bounding box 를 줌. bounding box 의 가운데 픽셀과 깊이로 카메라 기준의 점이 나오고, `/tf` 로 로봇 기준이 됨.
 - 깊이는 보이는 면까지의 거리임. 물체의 가운데는 그 크기의 절반만큼 더 들어간 곳임.
 - 구한 자리는 참값과 견줘 숫자로 확인함. 이 강의의 설정에서는 평균 1.9 mm 였음.
 

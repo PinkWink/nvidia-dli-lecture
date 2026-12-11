@@ -20,7 +20,7 @@ cd ~/isaacsim
 | 1 | `Create > Environments > Flat Grid` | |
 | 2 | Stage 의 `Environment` 눈 아이콘 끄기 | |
 | 3 | `carter` 선택 → Translate Z | `0.3` |
-| 4 | ▶ Play 2초 → ■ Stop | 몸체 높이 0.24 m |
+| 4 | ▶ Play 2초 → ■ Stop | chassis 높이 0.24 m |
 
 ### 관절 살펴보기 · 바퀴 직접 돌리기
 

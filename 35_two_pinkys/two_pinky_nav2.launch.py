@@ -10,7 +10,7 @@
     Nav2 (공식 pinky_navigation 의 localization_launch.xml · navigation_launch.xml)   지도 서버 · AMCL · 경로 계획 · 제어
     RViz2                      로봇마다 창 하나
 
-준비 시작은 start_nav2.py 가 맡습니다: 노드들이 서로 연결됐는지 확인한 뒤 보내고, 켜졌는지 다시 확인합니다.
+lifecycle startup 은 start_nav2.py 가 맡습니다: 노드들이 서로 연결됐는지 확인한 뒤 보내고, 켜졌는지 다시 확인합니다.
 설정은 강의 18 의 nav2_params.yaml 을 그대로 읽어, 로봇마다 세 가지만 바꿉니다: 라이다 토픽 이름, 처음 위치, 맨 위에 로봇 이름 한 겹.
 """
 import math
@@ -51,7 +51,7 @@ def robot_params(name, x, y, yaw):
     """강의 18 의 설정에서 라이다 토픽 · 처음 위치 · 맨 위 이름만 바꿔 임시 파일로 만든다."""
     text = open(PARAMS).read()
     assert "topic: /scan" in text and "initial_pose: [0, 0, 0]" in text
-    text = text.replace("topic: /scan", f"topic: /{name}/scan")                  # 비용 지도가 읽는 라이다
+    text = text.replace("topic: /scan", f"topic: /{name}/scan")                  # costmap 이 읽는 라이다
     mx, my, myaw = city_to_map(x, y, yaw)
     text = text.replace("initial_pose: [0, 0, 0]", f"initial_pose: {{x: {mx:.3f}, y: {my:.3f}, z: 0.0, yaw: {myaw:.4f}}}")   # AMCL 의 처음 위치
     # 설정 전체를 로봇 이름 아래로 한 칸 들여 넣는다: "amcl:" 은 /amcl 의 설정이고, /pinky1/amcl 은 "pinky1: amcl:" 을 읽는다
@@ -71,7 +71,7 @@ def generate_launch_description():
     for name, x, y, yaw in ROBOTS:
         ld.add_action(Node(package="robot_state_publisher", executable="robot_state_publisher", namespace=name,
                            parameters=[{"use_sim_time": True, "robot_description": description}], remappings=tf_remap))
-        # autostart 를 끈다: 노드는 띄우기만 하고, 준비 시작은 아래 start_nav2.py 가 확인한 뒤에 보낸다
+        # autostart 를 끈다: 노드는 띄우기만 하고, lifecycle startup 은 아래 start_nav2.py 가 확인한 뒤에 보낸다
         common = {"namespace": name, "use_sim_time": "True", "params_file": robot_params(name, x, y, yaw),
                   "use_composition": "False", "autostart": "False"}
         # GroupAction 으로 감싸야 한 로봇에 준 값(namespace · lifecycle_nodes)이 다음 것에 섞이지 않는다
@@ -86,7 +86,7 @@ def generate_launch_description():
             launch_arguments={"namespace": name, "use_namespace": "True", "use_sim_time": "True",
                               "rviz_config": LaunchConfiguration("rviz_config")}.items())],
             condition=IfCondition(LaunchConfiguration("use_rviz"))))
-    # 받을 준비가 됐는지 확인 → 준비 시작 → 켜졌는지 확인 (로봇 한 대씩 차례로)
+    # 받을 준비가 됐는지 확인 → lifecycle startup → 켜졌는지 확인 (로봇 한 대씩 차례로)
     starter = ExecuteProcess(cmd=["python3", os.path.join(HERE, "start_nav2.py")] + [name for name, *_ in ROBOTS], output="screen")
     ld.add_action(starter)
     # RViz2 는 Nav2 가 준비된 뒤에 띄운다. 그래야 Navigation 2 패널이 처음부터 active 로 보인다

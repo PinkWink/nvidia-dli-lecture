@@ -6,12 +6,12 @@
 
 결과
     <out>/images/{train,val}/N.png     영상 (640 × 480, 머리 카메라와 같은 렌즈)
-    <out>/labels/{train,val}/N.txt     상자 정답 (YOLO 형식: 번호 x중심 y중심 너비 높이)
+    <out>/labels/{train,val}/N.txt     bounding box label (YOLO 형식: 번호 x중심 y중심 너비 높이)
     <out>/data.yaml                    학습 설정 (0 cup_pink · 1 cup_blue · 2 cup_yellow)
 
 강의 27 과 다른 점
     강의 27   Replicator 의 그래프(rep.trigger.on_frame)에 무작위 규칙을 적고, 저장은 KittiWriter 에 맡김
-    이 강의   파이썬 반복문에서 장면을 직접 바꾸고 한 장씩 찍음 (rep.orchestrator.step). 정답은 Annotator 에서 읽어 직접 적음
+    이 강의   파이썬 반복문에서 장면을 직접 바꾸고 한 장씩 찍음 (rep.orchestrator.step). label 은 Annotator 에서 읽어 직접 적음
 """
 import argparse
 import math
@@ -32,7 +32,7 @@ TOPS = {"drinks": (7.65, -1.60, 0.75, "box", (0.62, 0.42)),
 parser = argparse.ArgumentParser()
 parser.add_argument("--count", type=int, default=400, help="만들 영상 수")
 parser.add_argument("--out", default="work/cup_yolo", help="저장할 폴더")
-parser.add_argument("--seed", type=int, default=0, help="무작위 씨앗. 같은 값이면 같은 데이터")
+parser.add_argument("--seed", type=int, default=0, help="무작위 seed. 같은 값이면 같은 데이터")
 parser.add_argument("--gui", action="store_true", help="창을 띄운다")
 args = parser.parse_args()
 OUT = os.path.abspath(os.path.expanduser(args.out))
@@ -66,7 +66,7 @@ make_booth.add_cups(stage)
 cups = {name: stage.GetPrimAtPath(f"/World/Cups/{name}") for name in CLASSES}
 colors = {name: color for name, _, color in make_booth.CUPS}
 for name, prim in cups.items():
-    add_labels(prim, labels=[name], instance_name="class")            # 정답에 적힐 이름
+    add_labels(prim, labels=[name], instance_name="class")            # label 에 적힐 이름
 lights = [(UsdLux.LightAPI(prim).GetIntensityAttr(), UsdLux.LightAPI(prim).GetIntensityAttr().Get())
           for prim in stage.Traverse() if prim.HasAPI(UsdLux.LightAPI) and "/Booth/Lights" in str(prim.GetPath())]
 
@@ -80,7 +80,7 @@ camera.CreateClippingRangeAttr(Gf.Vec2f(0.01, 50.0))
 view = UsdGeom.Xformable(camera.GetPrim()).AddTransformOp()
 product = rep.create.render_product("/World/DatasetCamera", SIZE)
 color_out = rep.AnnotatorRegistry.get_annotator("rgb")
-boxes_out = rep.AnnotatorRegistry.get_annotator("bounding_box_2d_tight")     # 보이는 부분만 감싼 상자
+boxes_out = rep.AnnotatorRegistry.get_annotator("bounding_box_2d_tight")     # 보이는 부분만 감싼 bounding box
 color_out.attach(product)
 boxes_out.attach(product)
 
@@ -130,7 +130,7 @@ for index in range(args.count):
     for attribute, base in lights:
         attribute.Set(base * scale)
 
-    # 4. 한 장 찍고, 정답을 YOLO 형식으로 적는다
+    # 4. 한 장 찍고, label 을 YOLO 형식으로 적는다
     rep.orchestrator.step(rt_subframes=4)
     found = boxes_out.get_data()
     names = {int(key): value["class"] for key, value in found["info"]["idToLabels"].items()}
@@ -152,5 +152,5 @@ for index in range(args.count):
 with open(os.path.join(OUT, "data.yaml"), "w") as file:
     file.write(f"path: {OUT}\ntrain: images/train\nval: images/val\nnames:\n" + "".join(f"  {k}: {name}\n" for k, name in enumerate(CLASSES)))
 print(f"저장: 영상 {args.count}장 (학습 {args.count - args.count // 10}, 검증 {args.count // 10}), {time.time() - started:.0f}초", flush=True)
-print("상자: " + ",  ".join(f"{name} {count}개" for name, count in counts.items()) + f",  컵이 없는 영상 {empty}장", flush=True)
+print("bounding box: " + ",  ".join(f"{name} {count}개" for name, count in counts.items()) + f",  컵이 없는 영상 {empty}장", flush=True)
 app.close()

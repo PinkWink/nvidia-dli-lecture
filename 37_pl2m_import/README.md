@@ -17,7 +17,7 @@
 
 ### 로봇의 구성
 
-| 부분 | 설계 패키지 | 내용 |
+| 부분 | description package | 내용 |
 |---|---|---|
 | 베이스 | `vicpinky_description` | 구동 바퀴 2 + 캐스터 4, 라이다 자리 |
 | 양팔 | `openarm_description` | 관절 7개짜리 팔 2개 (OpenArm v1.0) |
@@ -32,7 +32,7 @@
 | 강의 | 내용 |
 |---|---|
 | 37 (이번) | URDF 를 만들어 Isaac Sim 으로 가져오고 바닥에 세우기 |
-| 다음 | 바퀴로 다니기, 팔과 그리퍼를 제대로 움직이게 구동 값 정하기 |
+| 다음 | 바퀴로 다니기, 팔과 그리퍼를 제대로 움직이게 drive 값 정하기 |
 | 그 뒤 | 부스 환경 만들기 → ROS 2 와 MoveIt 으로 팔의 경로 계획 → 물체 집기 |
 
 - 강의 11 의 Pinky Pro 와 같은 순서임. 관절이 20개로 늘고 팔이 생긴 것이 다름.
@@ -49,14 +49,14 @@ bash 37_pl2m_import/prepare_pl2m.sh
 ```
 
 - 필요한 것: 강의 7 의 ROS 2 Jazzy, 강의 11 에서 설치한 `git` · `colcon` · `xacro`.
-- 저장소 받기 → 설계 패키지 빌드 → URDF 만들기를 한 번에 함.
+- 저장소 받기 → description package 빌드 → URDF 만들기를 한 번에 함.
 
 ### 실행 결과
 
 ```text
 [1/3] 저장소 받기: /home/student/pinklab_robotworld2026
 Cloning into '/home/student/pinklab_robotworld2026'...
-[2/3] 설계 패키지 빌드: vicpinky_description openarm_description mobile_openarm_description
+[2/3] description package 빌드: vicpinky_description openarm_description mobile_openarm_description
 ...
 Summary: 3 packages finished [1.29s]
 [3/3] xacro → URDF
@@ -76,7 +76,7 @@ git clone --depth 1 https://github.com/PinkWink/pinklab_robotworld2026.git ~/pin
 
 - `--depth 1` = 지난 기록은 빼고 지금 상태만 받음.
 
-### 직접 하기 ②: 설계 패키지 세 개만 빌드
+### 직접 하기 ②: description package 세 개만 빌드
 
 ```bash
 cd ~/pinklab_robotworld2026
@@ -85,7 +85,7 @@ colcon build --packages-select vicpinky_description openarm_description mobile_o
 source install/setup.bash
 ```
 
-- 저장소에는 MuJoCo · Nav2 · MoveIt 패키지도 있지만, URDF 를 만드는 데는 설계 패키지 세 개면 됨.
+- 저장소에는 MuJoCo · Nav2 · MoveIt 패키지도 있지만, URDF 를 만드는 데는 description package 세 개면 됨.
 
 ### 직접 하기 ③: xacro → URDF
 
@@ -229,7 +229,7 @@ cd ~/nvidia-dli-lecture
 - URDF 의 링크 47개 중 질량이 없는 빈 링크는 강체가 되지 않고, 부모 링크 아래 Xform 으로 들어옴 (강의 11 과 같음).
 - 질량 합 90.2 kg 은 URDF 와 같음.
 
-### 실행 결과: 관절의 구동 값
+### 실행 결과: 관절의 drive 값
 
 ```text
 움직이는 관절                      축    Stiffness   Damping  Max Force  비고
@@ -252,13 +252,13 @@ right_wheel_joint            Z         0.00     2.151      제한 없음
 
 ### Stiffness 는 누가 정했나
 
-- URDF 에는 구동의 세기가 없음. Importer 가 **Natural Frequency** 방식으로 정함: Stiffness = 관절이 돌리는 관성 × 25².
+- URDF 에는 drive 의 세기가 없음. Importer 가 **Natural Frequency** 방식으로 정함: Stiffness = 관절이 돌리는 관성 × 25².
 - 그래서 무거운 것을 돌리는 어깨(432)는 크고, 가벼운 손목(5.56)과 손가락(0.51)은 작음.
 - 로봇이 "움직이기는 하게" 하는 기본값임. 실제 모터에 맞춘 값은 다음 강의에서 정함.
 
 ### 따라 움직이는 관절
 
-- 두 번째 손가락 관절에는 구동(Drive)이 없고 `PhysxMimicJointAPI` 가 붙음.
+- 두 번째 손가락 관절에는 drive 가 없고 `PhysxMimicJointAPI` 가 붙음.
 - 첫 번째 손가락 관절만 움직이면 두 번째가 따라 움직여, 두 손가락이 함께 벌어지고 닫힘.
 - 이번 강의에서는 들어온 것만 확인했음. 실제로 따라 움직이는지는 다음 강의에서 봄.
 
@@ -326,10 +326,10 @@ for name in robot.joints:
 
 ### 기억할 것
 
-- PL-2M 은 설계 패키지 세 개(베이스 · 양팔 · 합친 것)에서 URDF 한 개를 만들어 가져옴.
+- PL-2M 은 description package 세 개(베이스 · 양팔 · 합친 것)에서 URDF 한 개를 만들어 가져옴.
 - 가져오는 순서는 Pinky Pro 와 같음: Moveable Base, 바퀴만 Velocity, 나머지는 Position.
 - 링크 47개 중 33개가 강체가 되고, 움직이는 관절은 20개임 (바퀴 2 + 팔 14 + 손가락 4).
-- 구동 값은 Importer 가 관성에 비례해 정한 기본값임. 손목과 손가락은 아주 약함.
+- drive 값은 Importer 가 관성에 비례해 정한 기본값임. 손목과 손가락은 아주 약함.
 - 기본 솔버(TGS)에서 5초 동안 그대로 서 있었음.
 
 ### 한계

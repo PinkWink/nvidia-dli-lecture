@@ -327,7 +327,7 @@ self.others = [shape(name, "cylinder", tuple(float(v) for v in position), (CUP_D
                for name, (position, _) in seen.items() if name != cup and name in CUPS]
 ```
 
-- 강의 46 에서는 컵들이 15 cm 씩 떨어진 정해진 자리에 있어 알리지 않아도 됐음. 아무 데나 놓이면 팔이 가는 길에 다른 컵이 있을 수 있음.
+- 강의 46 에서는 컵들이 15 cm 씩 떨어진 정해진 자리에 있어 알리지 않아도 됐음. 아무 데나 놓이면 팔이 가는 경로에 다른 컵이 있을 수 있음.
 - 같은 영상에서 본 다른 컵을 원기둥으로 MoveIt 에 넣음. 집기 전 확인이 이 컵들과의 충돌도 봄.
 
 ## 7. 강의 46 의 코드에 낸 자리
@@ -403,7 +403,7 @@ python3 48_pl2m_find_pick/find_pick.py --only pick --cup cup_pink
 ```
 
 - 분홍 컵을 파란 컵의 6 cm 뒤에 놓고, 도킹한 자리에서 집기만 시켜 본 것임 (`--only pick`).
-- 점수는 0.78 로 한계를 넘었지만 높이가 2.4 cm 높게 나와 걸렸음. 점수만 봤다면 틀린 자리로 손을 보냈을 것임.
+- 점수는 0.78 로 한계를 넘었지만 높이가 2.4 cm 높게 나와 걸렸음. 점수만 봤다면 틀린 자리로 end effector 를 보냈을 것임.
 
 ### 앞의 컵을 먼저 치우면
 

@@ -24,7 +24,7 @@ CUPS = {                                      # 음료대 위의 컵: 가운데 
 PLACE = {"from_edge": 0.09, "lateral": 0.15, "drop_z": 0.004}
 GRASP = {"pre_offset_x": -0.10, "z_offset": 0.02, "lift_z": 0.04, "retreat_x": -0.14,
          "open": 0.044, "close": 0.012, "close_min": 0.016, "close_max": 0.028}                       # 강의 43 과 같은 값
-CARRY_TIP = (0.34, 0.153, 0.86)               # 운반 자세(carry)일 때 왼손 손끝의 자리 (로봇 기준). 오른손은 y 의 부호가 반대
+CARRY_TIP = (0.34, 0.153, 0.86)               # 운반 자세(carry)일 때 왼팔 end effector 의 자리 (로봇 기준). 오른손은 y 의 부호가 반대
 
 REACH = 0.12                                  # 가운데 가까이 있는 컵을 집을 때, 컵이 로봇의 가운데에서 집는 팔 쪽으로 이만큼 떨어지게 비켜 선다 [m]
                                               # 재 보면 3 cm 부터 운반 자세까지 곧게 이어진다. 그 안쪽은 1 cm 차이로 되다 안 되다 한다 (강의 46 의 6절)
@@ -47,7 +47,7 @@ BOOTH_XML = os.path.join(HERE, "..", "work", "booth", "booth.xml")     # 강의 
 def people_near(station, within=1.0, margin=0.02, path=BOOTH_XML):
     """도킹한 자리에서 within [m] 안에 선 사람 모형의 도형들: [(이름, 모양, 가운데, 크기)], 부스 좌표.
 
-    시뮬레이터에서는 사람도 충돌체라(강의 38) 팔이 닿으면 로봇이 밀린다. MoveIt 은 알려 준 것만 피하므로 팔이 닿을 만한 사람은 알려야 한다.
+    시뮬레이터에서는 사람도 collider 라(강의 38) 팔이 닿으면 로봇이 밀린다. MoveIt 은 알려 준 것만 피하므로 팔이 닿을 만한 사람은 알려야 한다.
     캡슐(다리 · 몸통 · 팔)은 서 있는 원기둥으로, 공(머리)은 공으로 옮기고 margin 만큼 키운다.
     """
     import xml.etree.ElementTree as ET

@@ -1,7 +1,7 @@
-"""강의 39: PL-2M 을 움직이게 만듭니다. 바퀴 · 팔 · 그리퍼의 구동 값과 접촉 설정을 정하고, 하나씩 재 봅니다.
+"""강의 39: PL-2M 을 움직이게 만듭니다. 바퀴 · 팔 · 그리퍼의 drive 값과 접촉 설정을 정하고, 하나씩 재 봅니다.
 
     ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test wheels      # 바퀴: 설정을 하나씩 더하며 직진 · 회전을 잼
-    ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test arms        # 팔: 구동 값 세 가지로 자세를 바꿔 봄
+    ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test arms        # 팔: drive 값 세 가지로 자세를 바꿔 봄
     ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test gripper     # 그리퍼: 열고 닫기
     ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test hold        # 팔을 움직일 때 로봇이 제자리를 지키는지 (한 번에 · 1초에 걸쳐, 모터 게인 10 · 100)
     ~/isaacsim/python.sh 39_pl2m_drive/pl2m_drive.py --test slab        # 참고: 바닥이 얇은 상자일 때 직진해 보기
@@ -13,7 +13,7 @@
       (속도 게인만 100 으로 올려 씀: 10 은 제자리 회전이 5 % 느렸음)
       (중력 보상은 옮기지 않았음: 팔 링크의 중력을 꺼서 처짐만 없앰. 팔 12 kg 의 무게가 베이스에 실리지 않는 점이 원본과 다름)
     마찰       캐스터 0.002, 바퀴 1.2                                  그리퍼  kp 1800 N/m, kv 15 N·s/m, 최대 30 N
-USD 의 회전 관절 구동 값은 "도" 기준이라, 라디안 기준 값에 π/180 을 곱해 넣습니다.
+USD 의 회전 관절 drive 값은 "도" 기준이라, 라디안 기준 값에 π/180 을 곱해 넣습니다.
 """
 import argparse
 import json
@@ -35,7 +35,7 @@ FINGER_JOINTS = ["openarm_left_finger_joint1", "openarm_right_finger_joint1"]   
 WHEEL_RADIUS, WHEEL_DISTANCE = 0.0825, 0.4288       # 바퀴 반지름 · 좌우 바퀴 사이 거리 [m] (vicpinky_description 의 값)
 MAX_LINEAR, MAX_ANGULAR = 0.35, 0.7                 # 원본 설정의 속도 제한 [m/s], [rad/s]
 MOTOR_GAIN, MOTOR_TORQUE = 100.0, 18.0              # 바퀴 모터: 속도 게인 [N·m·s/rad] (원본은 10, --test wheels · hold 참고), 최대 토크 [N·m]
-WHEEL_ARMATURE, WHEEL_WIDTH = 0.05, 0.01            # 바퀴 관절에 더하는 회전 관성 [kg·m²], 바퀴 충돌 모양의 폭 [m]
+WHEEL_ARMATURE, WHEEL_WIDTH = 0.05, 0.01            # 바퀴 관절에 더하는 회전 관성 [kg·m²], 바퀴 collision 의 폭 [m]
 CASTER_FRICTION, WHEEL_FRICTION = 0.002, 1.2
 ARM_KP, ARM_KV = 500.0, 35.0                        # 팔: [N·m/rad], [N·m·s/rad]
 GRIP_KP, GRIP_KV, GRIP_FORCE = 1800.0, 15.0, 30.0   # 그리퍼: [N/m], [N·s/m], [N]
@@ -85,7 +85,7 @@ def joint(stage, name):
 
 
 def drive(stage, name):
-    """관절의 구동(Drive). 손가락은 직선(linear), 나머지는 회전(angular)."""
+    """관절의 drive. 손가락은 직선(linear), 나머지는 회전(angular)."""
     return UsdPhysics.DriveAPI(joint(stage, name), "linear" if "finger" in name else "angular")
 
 
@@ -96,7 +96,7 @@ def joint_position(stage, name):
 
 
 def set_friction(stage, links, value):
-    """링크의 충돌 모양에 마찰 재질을 묶는다 (Property 의 Physics > Physics materials on selected models)."""
+    """링크의 collision 에 마찰 재질을 묶는다 (Property 의 Physics > Physics materials on selected models)."""
     material = UsdShade.Material.Define(stage, f"/World/PhysicsMaterials/friction_{str(value).replace('.', '_')}")
     api = UsdPhysics.MaterialAPI.Apply(material.GetPrim())
     api.CreateStaticFrictionAttr(value)
@@ -129,7 +129,7 @@ def tune_wheels(stage, friction=True, armature=True, thin=True, motor=True, gain
 
 
 def tune_arms(stage, gains=True, gravity_off=True):
-    """팔 관절의 구동 값을 원본 값으로 바꾸고, 팔 링크의 중력을 끈다.
+    """팔 관절의 drive 값을 원본 값으로 바꾸고, 팔 링크의 중력을 끈다.
 
     중력 보상(관절이 팔 무게만큼의 토크를 더 냄)이 아니라 중력을 없애는 것이다. 팔이 처지지 않는 것은 같지만,
     팔 무게가 베이스에 실리지 않는 점이 다르다.

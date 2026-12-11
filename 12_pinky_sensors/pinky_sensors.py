@@ -2,7 +2,7 @@
 
     ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py                         # 센서 값 출력 + 카메라 사진 저장
     ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py --wall 0.5              # 앞 벽을 0.5 m 로 옮겨 초음파 값 확인
-    ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py --no-obstacle-physics   # 장애물에 충돌체 없음: 라이다 · 초음파가 통과
+    ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py --no-obstacle-physics   # 장애물에 collider 없음: 라이다 · 초음파가 통과
     ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py --gui                   # 창으로 보기
     ~/isaacsim/python.sh 12_pinky_sensors/pinky_sensors.py --keyboard              # 창을 띄우고 W A S D 로 조종
 
@@ -22,7 +22,7 @@ from isaacsim import SimulationApp
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--wall", type=float, default=1.0, help="로봇 앞 벽까지의 거리 [m]")
-    parser.add_argument("--no-obstacle-physics", action="store_true", help="장애물에 충돌체를 주지 않는다")
+    parser.add_argument("--no-obstacle-physics", action="store_true", help="장애물에 collider 를 주지 않는다")
     parser.add_argument("--image", default="work/pinky_camera.png", help="카메라 사진을 저장할 경로")
     parser.add_argument("--keyboard", action="store_true", help="창을 띄우고 W A S D 로 조종한다")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다 (끝나도 닫을 때까지 유지)")
@@ -121,7 +121,7 @@ def add_camera(stage, robot=ROBOT):
 
 
 def add_obstacles(stage, wall_distance=1.0, physics=True):
-    """작은 장애물 네 개와 로봇 앞의 벽. PhysX 센서는 충돌체가 있는 물체만 봅니다."""
+    """작은 장애물 네 개와 로봇 앞의 벽. PhysX 센서는 collider 가 있는 물체만 봅니다."""
     prims = []
     for i, (shape, position, size) in enumerate(OBSTACLES):
         obstacle = getattr(UsdGeom, shape).Define(stage, f"/World/Obstacle_{i}")
@@ -248,7 +248,7 @@ if __name__ == "__main__":
         if hit_count:
             print("결과: 라이다와 초음파가 장애물을 봅니다.", flush=True)
         else:
-            print("결과: 라이다와 초음파가 아무것도 보지 못합니다. 충돌체가 없으면 빔이 그냥 통과합니다.", flush=True)
+            print("결과: 라이다와 초음파가 아무것도 보지 못합니다. collider 가 없으면 빔이 그냥 통과합니다.", flush=True)
         if args.gui:
             sim.wait_until_closed()
     sim.stop()

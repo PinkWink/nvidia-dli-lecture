@@ -119,7 +119,7 @@ LED : /World/pinky/robot_lamp/visuals ← /World/Looks/LED_Material, 색 (0, 1, 
 
 ```python
 48  GRAPH = "/Graphs/differential_controller"
-49  WHEEL_RADIUS = 0.24          # carter.urdf 의 바퀴 충돌 모양: <cylinder radius="0.240">
+49  WHEEL_RADIUS = 0.24          # carter.urdf 의 바퀴 collision: <cylinder radius="0.240">
 50  WHEEL_DISTANCE = 0.62        # 좌우 바퀴 y = ±0.314 → 0.628. 공식 과정 값 0.62 를 쓴다
 51  # Differential Controller 는 바퀴 속도를 [왼쪽, 오른쪽] 순서로 냅니다. 관절 이름도 같은 순서로 적습니다.
 52  JOINT_NAMES = ["left_wheel", "right_wheel"]
@@ -128,7 +128,7 @@ LED : /World/pinky/robot_lamp/visuals ← /World/Looks/LED_Material, 색 (0, 1, 
 ```
 
 - 49 ~ 50번 줄: `WHEEL_RADIUS 0.24` · `WHEEL_DISTANCE 0.62` — 8-1 에서 읽은 URDF 의 숫자
-    - 반지름은 바퀴 충돌 모양, 거리는 좌우 바퀴 관절의 y (±0.314)
+    - 반지름은 바퀴 collision, 거리는 좌우 바퀴 관절의 y (±0.314)
     - 제어기의 값은 감으로 넣는 것이 아니라 **로봇의 설계도에서** 가져옴
 - 51 ~ 52번 줄: **주의** — 관절 이름의 순서는 **[왼쪽, 오른쪽]**. 제어기가 바퀴 속도를 이 순서로 내보냄
     - 순서가 바뀌면 회전 방향이 반대가 됨 — 화면의 제어기 창에서 겪은 그 문제

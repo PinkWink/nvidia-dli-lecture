@@ -1,7 +1,7 @@
 """강의 55: MobilityGen 이 만든 데이터를 Python 으로 읽습니다. Isaac Sim 없이 돕니다 (numpy · Pillow · matplotlib).
 
     python3 55_pinky_mobilitygen/read_data.py                                   # 기록마다 한 줄씩
-    python3 55_pinky_mobilitygen/read_data.py --map map.png                     # 지도 위에 다닌 길
+    python3 55_pinky_mobilitygen/read_data.py --map map.png                     # 지도 위에 다닌 경로
     python3 55_pinky_mobilitygen/read_data.py --commands commands.png           # 속도 명령이 어떻게 퍼져 있는지
     python3 55_pinky_mobilitygen/read_data.py --frames frames.png --recording 0  # 한 기록의 영상 · 깊이 · 그때의 명령
     python3 55_pinky_mobilitygen/read_data.py --input work/mobilitygen/recordings      # 영상을 붙이기 전의 기록도 읽힌다
@@ -9,8 +9,8 @@
 폴더 하나가 주행 하나다:
     config.json                     어떤 로봇 · 어떤 시나리오 · 어떤 장면
     occupancy_map/map.png · .yaml   그때 쓴 지도
-    state/common/00000123.npy       스텝마다 하나: 로봇의 자리 · 자세 · 관절 · 속도 · 속도 명령(action) · 따라가던 길
-    state/rgb/<카메라>/…jpg          재생하며 그린 색 영상
+    state/common/00000123.npy       스텝마다 하나: 로봇의 자리 · 자세 · 관절 · 속도 · 속도 명령(action) · 따라가던 경로
+    state/rgb/<카메라>/…jpg          재생하며 rendering 한 색 영상
     state/depth/<카메라>/…png        깊이 영상. 16비트 정수 = 65535 / (1 + 거리[m])
 """
 import argparse
@@ -62,7 +62,7 @@ class Recording:
         return np.array(rows)
 
     def plan(self):
-        """따라가려던 길 (N, 2). 길을 따라가는 시나리오가 아니면 None."""
+        """따라가려던 경로 (N, 2). 경로를 따라가는 시나리오가 아니면 None."""
         return self.state(self.steps[0]).get("target_path")
 
     def map(self):
@@ -78,7 +78,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default=os.path.join(WORK, "replays"), help="기록들이 든 폴더")
     parser.add_argument("--recording", type=int, default=0, help="--frames 로 볼 기록의 번호 (0부터)")
-    parser.add_argument("--map", metavar="PNG", help="지도 위에 다닌 길을 그려 저장한다")
+    parser.add_argument("--map", metavar="PNG", help="지도 위에 다닌 경로를 그려 저장한다")
     parser.add_argument("--commands", metavar="PNG", help="속도 명령의 분포를 그려 저장한다")
     parser.add_argument("--frames", metavar="PNG", help="한 기록에서 영상 넷을 골라 깊이 · 명령과 함께 저장한다")
     args = parser.parse_args()
@@ -137,7 +137,7 @@ def main():
     if args.frames:
         recording = recordings[args.recording]
         if not recording.has_images():
-            raise SystemExit("이 기록에는 영상이 없음: replay.py 로 먼저 그릴 것")
+            raise SystemExit("이 기록에는 영상이 없음: replay.py 로 먼저 rendering 할 것")
         picks = [recording.steps[int(i)] for i in np.linspace(0, len(recording.steps) - 1, 4)]
         figure, axes = plt.subplots(2, 4, figsize=(15, 4.6), dpi=110)
         for column, step in enumerate(picks):

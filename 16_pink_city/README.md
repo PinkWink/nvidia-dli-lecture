@@ -90,7 +90,7 @@ source /opt/ros/jazzy/setup.bash
 
 ## 코드 읽기 (16-1)
 
-- 영상 16-1 의 내용을 글로 옮긴 것임. 주제: "도시는 **바닥 그림 한 장** 과 **충돌체 몇 개**"
+- 영상 16-1 의 내용을 글로 옮긴 것임. 주제: "도시는 **바닥 그림 한 장** 과 **collider 몇 개**"
 - 읽는 파일: `16_pink_city/pink_city.py`.
 - 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
 
@@ -141,14 +141,14 @@ source /opt/ros/jazzy/setup.bash
 - 104번 줄: ② 그 안에 **작은** 둥근 사각형을 보도 색으로 덮음 → 고리 모양의 도로가 남음
 - 110 ~ 111번 줄: ③ 가운데에 세로 · 가로 띠를 더하면 십자 도로 — 차선 · 횡단보도도 이런 식으로 덧그림
 
-### `make_floor(labels=True)` 정답 지도
+### `make_floor(labels=True)` label 마스크
 
 - `16_pink_city/pink_city.py` 50 · 79 ~ 85번 줄
 
 ```python
 50  LABEL_OTHER, LABEL_SIDEWALK, LABEL_ROAD, LABEL_LANE, LABEL_CROSSWALK = 0, 1, 2, 3, 4
     ⋮
-79      if labels:        # 색 이름은 그대로 두고 값만 종류 번호로 바꾼다
+79      if labels:        # 색 이름은 그대로 두고 값만 class 번호로 바꾼다
 80          SIDEWALK = TILE = GREEN = POND = LABEL_SIDEWALK
 81          ASPHALT, YELLOW, WHITE = LABEL_ROAD, LABEL_LANE, LABEL_CROSSWALK
 82      else:
@@ -157,11 +157,11 @@ source /opt/ros/jazzy/setup.bash
 85      image = Image.new("L" if labels else "RGB", (n, n), SIDEWALK)
 ```
 
-- 79 ~ 81번 줄: `labels=True` 면 — 색 이름은 그대로 두고, 값만 **종류 번호** 로 바꿈
+- 79 ~ 81번 줄: `labels=True` 면 — 색 이름은 그대로 두고, 값만 **class 번호** 로 바꿈
     - 아스팔트 → 2, 노란 선 → 3, 흰 선 → 4, 보도 · 잔디 → 1
-- 50번 줄: 이 번호가 강의 19 의 정답이 되고, 21-1 에서 본 **2 도로 · 3 중앙선** 이 여기서 나옴
+- 50번 줄: 이 번호가 강의 19 의 label 이 되고, 21-1 에서 본 **2 도로 · 3 중앙선** 이 여기서 나옴
     - 0 은 바닥이 아닌 것 (건물 · 벽 · 하늘)
-- 79 ~ 85번 줄: **주의** — 보이는 그림과 정답 지도가 **같은 코드** 에서 나옴
+- 79 ~ 85번 줄: **주의** — 보이는 그림과 label 마스크 가 **같은 코드** 에서 나옴
     - 도로 모양을 바꾸면 둘이 함께 바뀜 — 따로 그리면 어긋나기 쉬움
 
 ### `add_floor() · add_shape()` 그림과 물체
@@ -182,8 +182,8 @@ source /opt/ros/jazzy/setup.bash
 
 - 330 ~ 333번 줄: `add_floor()` — 평면 한 장에 바닥 그림을 입힘. 높이 0.001 m, 바닥 바로 위
     - 충돌은 원래 있던 바닥 평면이 맡음 — 이 그림에는 충돌이 없음
-- 313 ~ 316번 줄: `add_shape()` — 벽 · 건물 · 나무는 `solid` 라서 **충돌체** 를 붙임 (CollisionAPI)
-    - 충돌체가 있어야 로봇이 부딪히고 라이다에 잡힘
+- 313 ~ 316번 줄: `add_shape()` — 벽 · 건물 · 나무는 `solid` 라서 **collider** 를 붙임 (CollisionAPI)
+    - collider 가 있어야 로봇이 부딪히고 라이다에 잡힘
 - 313 · 330번 줄: **주의** — 도로 · 차선 · 횡단보도는 **그림일 뿐** 이라 라이다에 잡히지 않음
     - 강의 17 의 지도에 도로가 없는 이유. 도로는 **카메라** 로 봐야 함 (강의 19 ~ 22)
     - 지도에는 벽 · 건물 · 나무만 남음
@@ -226,6 +226,6 @@ source /opt/ros/jazzy/setup.bash
 |---|---|---|
 | 치수 | SIZE 3 · ROAD 0.4 · RING 1.05 | 한 차로 0.2 m — 뒤 강의의 숫자가 여기서 나옴 |
 | 바닥 그림 | make_floor() — 큰 사각형에서 작은 사각형을 뺌 | y 를 뒤집어야 위쪽이 +Y |
-| 정답 지도 | labels=True — 같은 모양을 종류 번호로 | 그림과 정답이 같은 코드 → 어긋나지 않음 |
-| 충돌체 | 벽 · 건물 · 나무에만 붙음 | 도로는 그림이라 라이다에 안 잡힘 → 카메라로 봄 |
+| label 마스크 | labels=True — 같은 모양을 class 번호로 | 그림과 label 이 같은 코드 → 어긋나지 않음 |
+| collider | 벽 · 건물 · 나무에만 붙음 | 도로는 그림이라 라이다에 안 잡힘 → 카메라로 봄 |
 | 로봇 | --ros2 · --start · --hide-lidar | 앞 강의의 함수를 불러 씀 |

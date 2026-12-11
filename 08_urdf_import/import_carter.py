@@ -2,7 +2,7 @@
 
     ~/isaacsim/python.sh 08_urdf_import/import_carter.py                 # URDF 읽기 → 가져오기 → 바닥에 내려놓기
     ~/isaacsim/python.sh 08_urdf_import/import_carter.py --read-only     # URDF 만 읽고 끝 (Isaac Sim 을 켜지 않음)
-    ~/isaacsim/python.sh 08_urdf_import/import_carter.py --fixed-base    # Static Base: 몸체를 공중에 고정
+    ~/isaacsim/python.sh 08_urdf_import/import_carter.py --fixed-base    # Static Base: chassis 를 공중에 고정
     ~/isaacsim/python.sh 08_urdf_import/import_carter.py --gui           # 창으로 보기
     ~/isaacsim/python.sh 08_urdf_import/import_carter.py --save work/carter_scene.usd
 
@@ -46,7 +46,7 @@ def read_urdf(path):
     print(f"URDF: {path}", flush=True)
     print(f"로봇 이름: {robot.get('name')}, 링크 {len(links)}개, 관절 {len(joints)}개", flush=True)
 
-    print(f"{'링크':<18} {'질량[kg]':>8}  충돌 모양", flush=True)
+    print(f"{'링크':<18} {'질량[kg]':>8}  collision", flush=True)
     for link in links:
         mass = link.find("inertial/mass")
         shape = link.find("collision/geometry/*")
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--urdf", default=DEFAULT_URDF, help="가져올 URDF 파일")
     parser.add_argument("--read-only", action="store_true", help="URDF 만 읽고 끝낸다 (Isaac Sim 을 켜지 않음)")
-    parser.add_argument("--fixed-base", action="store_true", help="Static Base 로 가져온다 (몸체를 고정)")
+    parser.add_argument("--fixed-base", action="store_true", help="Static Base 로 가져온다 (chassis 를 고정)")
     parser.add_argument("--seconds", type=float, default=2.0, help="시뮬레이션할 시간 [s]")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다 (끝나도 닫을 때까지 유지)")
     parser.add_argument("--save", metavar="USD", help="Play 전 장면을 이 경로에 저장한다")
@@ -116,7 +116,7 @@ def import_carter(stage, urdf_path, fixed_base=False, height=START_HEIGHT):
     config.make_default_prim = False              # 장면의 기본 Prim(/World)을 바꾸지 않는다
     config.create_physics_scene = False           # 물리 장면은 new_scene() 이 이미 만들었다
 
-    # URDF 를 읽어 로봇 정보로 만든 다음, 관절마다 구동 방식을 정한다 (Importer 창의 관절 표)
+    # URDF 를 읽어 로봇 정보로 만든 다음, 관절마다 drive 방식을 정한다 (Importer 창의 관절 표)
     _, robot = omni.kit.commands.execute("URDFParseFile", urdf_path=urdf_path, import_config=config)
     interface = _urdf.acquire_urdf_interface()
     for name in robot.joints:
@@ -172,14 +172,14 @@ if __name__ == "__main__":
     body = stage.GetPrimAtPath(BODY)
     sim = Sim(app)
     sim.play()
-    print(f"{'시간[s]':>8} {'몸체 높이 z[m]':>14}", flush=True)
+    print(f"{'시간[s]':>8} {'chassis 높이 z[m]':>16}", flush=True)
     print(f"{sim.time:8.1f} {pose_of(body)[2]:14.3f}", flush=True)
     sim.run(args.seconds, every=0.5, report=lambda t: print(f"{t:8.1f} {pose_of(body)[2]:14.3f}", flush=True))
     z = round(pose_of(body)[2], 2) + 0.0          # + 0.0: -0.00 을 0.00 으로
     if args.fixed_base:
-        print(f"결과: 몸체가 고정되어 높이 {z:.2f} m 에 그대로 있습니다 (Static Base).", flush=True)
+        print(f"결과: chassis 가 고정되어 높이 {z:.2f} m 에 그대로 있습니다 (Static Base).", flush=True)
     else:
-        print(f"결과: 바퀴로 바닥에 섰습니다. 몸체 높이 {z:.2f} m = 바퀴 반지름.", flush=True)
+        print(f"결과: 바퀴로 바닥에 섰습니다. chassis 높이 {z:.2f} m = 바퀴 반지름.", flush=True)
     if args.gui:
         sim.wait_until_closed()
     sim.stop()

@@ -1,4 +1,4 @@
-"""강의 55: MobilityGen 에 Pinky Pro 를 등록합니다. Isaac Sim 에 든 Jetbot · Carter 와 같은 틀에 값만 Pinky Pro 것으로 채웁니다.
+"""강의 55: MobilityGen 에 Pinky Pro 를 등록합니다. Isaac Sim 에 든 Jetbot · Carter 와 같은 base class 에 값만 Pinky Pro 것으로 채웁니다.
 
 이 파일을 불러오면(import) 로봇 목록에 "PinkyRobot" 이 생긴다. Isaac Sim 의 설치 폴더는 고치지 않는다.
 Isaac Sim 안에서(SimulationApp 을 만든 뒤에) 불러온다.
@@ -41,7 +41,7 @@ class PinkyRobot(WheeledMobilityGenRobot):
     chase_camera_z_offset: float = 0.45
     chase_camera_tilt_angle: float = 55.0
 
-    occupancy_map_radius: float = 0.14                           # 길을 찾을 때 장애물을 이만큼 부풀린다 [m]. 0.09 로는 모퉁이에 걸렸다 (강의 55 의 4절)
+    occupancy_map_radius: float = 0.14                           # 경로를 찾을 때 장애물을 이만큼 부풀린다 [m]. 0.09 로는 모퉁이에 걸렸다 (강의 55 의 4절)
     occupancy_map_z_min: float = 0.02
     occupancy_map_z_max: float = 0.15
     occupancy_map_cell_size: float = 0.02
@@ -64,15 +64,15 @@ class PinkyRobot(WheeledMobilityGenRobot):
     random_action_angular_acceleration_std: float = 4.0
     random_action_grid_pose_sampler_grid_size: float = 1.6       # 지도를 이 크기의 칸으로 나눠 그 가운데 한 칸에 놓는다 [m]. 0.5 로는 빈 곳이 없는 칸이 뽑혀 멈췄다
 
-    path_following_speed: float = 0.12                           # 길을 따라갈 때의 속도 [m/s]
+    path_following_speed: float = 0.12                           # 경로를 따라갈 때의 속도 [m/s]
     path_following_angular_gain: float = 2.0
     path_following_stop_distance_threshold: float = 0.08         # 끝에서 이 거리 안이면 도착 [m]
     path_following_forward_angle_threshold = math.pi / 4
-    path_following_target_point_offset_meters: float = 0.15      # 길 위에서 이만큼 앞의 점을 보고 간다 [m]
+    path_following_target_point_offset_meters: float = 0.15      # 경로 위에서 이만큼 앞의 점을 보고 간다 [m]
 
     wheel_dof_names: List[str] = ["l_wheel_joint", "r_wheel_joint"]
     usd_url: str = os.path.join(WORK, "pinky.usda")              # prepare.py 가 만드는 로봇 파일
-    chassis_subpath: str = "base_footprint"                      # 관절 로봇의 뿌리 (prepare.py 가 출력해 준다)
+    chassis_subpath: str = "base_footprint"                      # 관절 로봇의 root (prepare.py 가 출력해 준다)
     wheel_base: float = 0.0961                                   # 좌우 바퀴 사이 거리 [m] (강의 11)
     wheel_radius: float = 0.028                                  # 바퀴 반지름 [m]
 

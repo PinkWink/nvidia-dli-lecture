@@ -5,7 +5,7 @@
 #
 # 하는 일 (README 2절의 명령과 같습니다)
 #   1. 저장소 https://github.com/PinkWink/pinklab_robotworld2026 를 ~/pinklab_robotworld2026 에 받는다
-#   2. 로봇 설계 패키지 세 개만 빌드한다 (xacro 가 패키지 위치를 찾을 수 있게)
+#   2. 로봇 description package 세 개만 빌드한다 (xacro 가 패키지 위치를 찾을 수 있게)
 #        vicpinky_description (바퀴 달린 베이스) · openarm_description (양팔) · mobile_openarm_description (둘을 합친 PL-2M)
 #   3. xacro 파일을 URDF 한 개로 바꿔 ~/nvidia-dli-lecture/work/pl2m/pl2m.urdf 로 저장한다
 #      (모양 파일의 위치 package://... 는 받은 저장소의 실제 경로로 바꿔 적는다)
@@ -27,7 +27,7 @@ command -v xacro >/dev/null 2>&1 || { echo "xacro 가 없습니다:  sudo apt in
 echo "[1/3] 저장소 받기: $WS"
 if [ -d "$WS/.git" ]; then git -C "$WS" pull --ff-only; else git clone --depth 1 https://github.com/PinkWink/pinklab_robotworld2026.git "$WS"; fi
 
-echo "[2/3] 설계 패키지 빌드: $PACKAGES"
+echo "[2/3] description package 빌드: $PACKAGES"
 (cd "$WS" && colcon build --packages-select $PACKAGES)
 set +u; source "$WS/install/setup.bash"; set -u
 

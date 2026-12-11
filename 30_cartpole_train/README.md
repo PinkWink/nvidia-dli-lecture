@@ -20,8 +20,8 @@
 
 ### 외부 프로젝트
 
-- Isaac Lab 폴더 안을 고치지 않고, **밖에 내 폴더**를 만들어 그 안에 과제를 씀. Isaac Lab 을 새 판으로 바꿔도 내 코드는 남음.
-- `isaaclab.sh --new` 가 몇 가지를 묻고 폴더를 만들어 줌. Cartpole 과제가 들어 있는 틀이 만들어짐.
+- Isaac Lab 폴더 안을 고치지 않고, **밖에 내 폴더**를 만들어 그 안에 task 를 씀. Isaac Lab 을 새 판으로 바꿔도 내 코드는 남음.
+- `isaaclab.sh --new` 가 몇 가지를 묻고 폴더를 만들어 줌. Cartpole task 가 들어 있는 template 이 만들어짐.
 
 ### 생성기 실행
 
@@ -65,7 +65,7 @@ Setting up git repo in /home/내이름/Cartpole path...
 Project 'Cartpole' generated successfully in /home/내이름/Cartpole path.
 ```
 
-- 과제 이름은 `Template-Cartpole-v0` 으로 저절로 정해짐.
+- task 이름은 `Template-Cartpole-v0` 으로 저절로 정해짐.
 
 ### 만들어진 폴더
 
@@ -83,8 +83,8 @@ agents  cartpole_env_cfg.py  __init__.py  mdp
 | 위치 | 내용 |
 |---|---|
 | `scripts/skrl/train.py`, `play.py` | 학습 · 재생 스크립트 |
-| `scripts/list_envs.py` | 이 프로젝트의 과제 목록 |
-| `source/Cartpole/Cartpole/tasks/manager_based/cartpole/` | **과제 코드**. 강의 31 에서 읽음 |
+| `scripts/list_envs.py` | 이 프로젝트의 task 목록 |
+| `source/Cartpole/Cartpole/tasks/manager_based/cartpole/` | **task 코드**. 강의 31 에서 읽음 |
 
 ### 프로젝트 설치
 
@@ -94,9 +94,9 @@ agents  cartpole_env_cfg.py  __init__.py  mdp
 
 - 반드시 `~/Cartpole` 에서 실행함.
 - `-e` 는 파일을 복사하지 않고 이 폴더를 가리키게 설치함. 코드를 고치면 다시 설치하지 않아도 반영됨.
-- 설치는 "Isaac Lab 에 내 과제를 등록"하는 일임.
+- 설치는 "Isaac Lab 에 내 task 를 등록"하는 일임.
 
-### 과제가 등록되었는지 확인
+### task 가 등록되었는지 확인
 
 ```bash
 ~/IsaacLab/isaaclab.sh -p scripts/list_envs.py
@@ -114,7 +114,7 @@ cd ~/Cartpole
 ~/IsaacLab/isaaclab.sh -p scripts/skrl/train.py --task=Template-Cartpole-v0
 ```
 
-- `scripts/skrl/train.py` 는 skrl 로 학습하는 스크립트이고, `--task` 는 방금 만든 과제 이름임.
+- `scripts/skrl/train.py` 는 skrl 로 학습하는 스크립트이고, `--task` 는 방금 만든 task 이름임.
 
 ### 창이 뜨고 학습 시작
 
@@ -179,7 +179,7 @@ agent_4320.pt  agent_4800.pt  agent_480.pt   agent_960.pt   best_agent.pt
 | `events.out.tfevents.*` | 학습 곡선 기록 (강의 31 의 TensorBoard) |
 | `params/env.yaml`, `agent.yaml` | 이번 학습에 쓴 설정 |
 
-- Manager-Based 로 만들었는데 폴더 이름이 `cartpole_direct` 임. 2.3.2 의 틀에 그렇게 적혀 있을 뿐이고 동작에는 문제가 없음.
+- Manager-Based 로 만들었는데 폴더 이름이 `cartpole_direct` 임. 2.3.2 의 template 에 그렇게 적혀 있을 뿐이고 동작에는 문제가 없음.
 
 ## 5. 창 없이 학습
 
@@ -199,8 +199,8 @@ Training time: 36.86 seconds
 | 창 띄움 | 157초 | 31스텝 |
 | `--headless` | 37초 | 133스텝 |
 
-- 화면을 그리지 않아 4.3배 빠름. 강의 PC(RTX 5060 Ti 16 GB) 에서 잰 값임.
-- 두 번의 학습 곡선은 완전히 같았음. 무작위 씨앗이 42 로 고정되어 있기 때문임.
+- 화면을 rendering 하지 않아 4.3배 빠름. 강의 PC(RTX 5060 Ti 16 GB) 에서 잰 값임.
+- 두 번의 학습 곡선은 완전히 같았음. 무작위 seed 가 42 로 고정되어 있기 때문임.
 - PC 가 버거우면 `--num_envs 1024` 처럼 대수를 줄임. 대수를 줄이면 같은 4,800스텝에서 모으는 경험도 줄어듦.
 
 > **영상에서**: 이 강의 전체를 2026년 12월 2일에 강의 PC 의 새 컨테이너에서 다시 실행했음. 위의 출력과 시간은 그때의 값임.
@@ -208,10 +208,10 @@ Training time: 36.86 seconds
 ## 6. 정리
 
 - `isaaclab.sh --new` 로 Isaac Lab 밖에 내 프로젝트를 만들고, `pip install -e` 로 등록함.
-- `train.py --task=과제이름` 으로 학습함. `--headless` 를 붙이면 창 없이 빠르게 함.
+- `train.py --task=task이름` 으로 학습함. `--headless` 를 붙이면 창 없이 빠르게 함.
 - 4,096대가 동시에 4,800스텝. 창 없이 37초면 막대를 세움.
 - 결과는 `logs/skrl/.../checkpoints` 에 정책 파일로 남음.
 
 ### 다음 강의
 
-- 학습된 정책을 재생해 보고, 학습 곡선을 읽고, 과제 코드(관측 · 행동 · 보상)를 읽음.
+- 학습된 정책을 재생해 보고, 학습 곡선을 읽고, task 코드(관측 · 행동 · 보상)를 읽음.

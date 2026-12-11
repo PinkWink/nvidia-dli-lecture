@@ -71,8 +71,8 @@ def report(stage):
 
 
 def report_joints(stage):
-    """회전 관절과 구동 세기. Damping 이 큰 관절이 모터로 돌리는 바퀴입니다."""
-    print(f"{'회전 관절':<22} 구동 Damping", flush=True)
+    """회전 관절과 drive 세기. Damping 이 큰 관절이 모터로 돌리는 바퀴입니다."""
+    print(f"{'회전 관절':<22} drive Damping", flush=True)
     for prim in walk(stage.GetPrimAtPath(ROBOT)):
         if prim.IsA(UsdPhysics.RevoluteJoint):
             has_drive = prim.HasAPI(UsdPhysics.DriveAPI, "angular")

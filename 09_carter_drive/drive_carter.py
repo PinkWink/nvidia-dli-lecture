@@ -46,7 +46,7 @@ from common.sim import Sim, new_scene, pose_of, save_stage, set_view
 from import_carter import BODY, DEFAULT_URDF, JOINTS, ROBOT, find_urdf, import_carter
 
 GRAPH = "/Graphs/differential_controller"
-WHEEL_RADIUS = 0.24          # carter.urdf 의 바퀴 충돌 모양: <cylinder radius="0.240">
+WHEEL_RADIUS = 0.24          # carter.urdf 의 바퀴 collision: <cylinder radius="0.240">
 WHEEL_DISTANCE = 0.62        # 좌우 바퀴 y = ±0.314 → 0.628. 공식 과정 값 0.62 를 쓴다
 # Differential Controller 는 바퀴 속도를 [왼쪽, 오른쪽] 순서로 냅니다. 관절 이름도 같은 순서로 적습니다.
 JOINT_NAMES = ["left_wheel", "right_wheel"]

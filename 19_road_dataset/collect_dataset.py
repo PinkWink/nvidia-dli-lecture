@@ -1,4 +1,4 @@
-"""강의 19: 도로 인식(세그먼테이션) 학습 데이터를 핑크시티에서 모읍니다 — 카메라 영상 + 정답 마스크.
+"""강의 19: 도로 인식(세그먼테이션) 학습 데이터를 핑크시티에서 모읍니다 — 카메라 영상 + label 마스크.
 
     ~/isaacsim/python.sh 19_road_dataset/collect_dataset.py                 # 400장 (work/road_dataset)
     ~/isaacsim/python.sh 19_road_dataset/collect_dataset.py --count 1000    # 장수 바꾸기
@@ -6,14 +6,14 @@
 
 만드는 것 (work/road_dataset)
     images/000000.png …    Pinky Pro 카메라와 같은 자리 · 같은 화각의 영상 (640 × 360)
-    masks/000000.png …     정답: 픽셀마다 종류 번호 (0 그 밖, 1 보도 · 공원, 2 도로, 3 중앙선, 4 횡단보도 · 정지선)
-    preview/000000.jpg …   눈으로 확인하는 그림 (영상 | 정답을 색으로 | 겹친 것) — 처음 24장만
+    masks/000000.png …     label: 픽셀마다 class 번호 (0 그 밖, 1 보도 · 공원, 2 도로, 3 중앙선, 4 횡단보도 · 정지선)
+    preview/000000.jpg …   눈으로 확인하는 그림 (영상 | label 을 색으로 | 겹친 것) — 처음 24장만
     poses.csv              장마다 카메라를 둔 로봇의 위치 · 방향
     train.txt · val.txt    학습용 · 검증용 목록 (9 : 1)
 
-정답을 만드는 방법
+label 을 만드는 방법
     Isaac Sim 은 영상과 함께 픽셀마다의 거리(depth)를 줍니다. 거리와 카메라 위치로 그 픽셀이 보는 점의 좌표를 계산해서,
-    바닥(z ≈ 0)이면 pink_city.py 가 만든 "바닥 정답 지도"(floor_labels.png)에서 그 자리의 종류를 읽습니다.
+    바닥(z ≈ 0)이면 pink_city.py 가 만든 "바닥 label 마스크"(floor_labels.png)에서 그 자리의 class 를 읽습니다.
     바닥이 아니면(건물 · 벽 · 나무 · 하늘) 0 번입니다. 사람이 손으로 칠할 필요가 없습니다.
 """
 import argparse
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, default=400, help="모을 장수")
     parser.add_argument("--out", default=os.path.join(REPO, "work", "road_dataset"), help="저장할 폴더")
-    parser.add_argument("--seed", type=int, default=0, help="난수 씨앗 (같은 값이면 같은 데이터)")
+    parser.add_argument("--seed", type=int, default=0, help="난수 seed (같은 값이면 같은 데이터)")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다 (느려짐)")
     args = parser.parse_args()
     app = SimulationApp({"headless": not args.gui})
@@ -52,7 +52,7 @@ from pinky_sensors import CAMERA, add_camera
 SIZE = (640, 360)                      # 영상 크기 (강의 15 의 /camera/image_raw 와 같다)
 FREE_CAMERA = "/World/DatasetCamera"
 ROAD, RING, CORNER = pink_city.ROAD, pink_city.RING, pink_city.RING_CORNER
-# 정답을 색으로 보여 줄 때의 색 (종류 번호 순서)
+# label 을 색으로 보여 줄 때의 색 (class 번호 순서)
 PALETTE = np.array([(40, 40, 48), (232, 150, 190), (90, 96, 110), (250, 204, 60), (255, 255, 255)], dtype=np.uint8)
 
 
@@ -94,7 +94,7 @@ def sample_pose(rng, lines):
 
 
 def camera_mount(stage):
-    """Pinky Pro 를 잠깐 올려 "로봇 기준의 카메라 자리" 와 렌즈 값을 읽고, 같은 값의 자유 카메라를 만든다."""
+    """Pinky Pro 를 잠깐 올려 "로봇 기준의 카메라 자리" 와 camera intrinsics 를 읽고, 같은 값의 자유 카메라를 만든다."""
     import_pinky(stage, find_urdf(DEFAULT_URDF), height=0.0)
     robot_camera = UsdGeom.Camera(add_camera(stage))
     for _ in range(5):
@@ -118,7 +118,7 @@ def pixel_rays(camera):
 
 
 def make_mask(depth, rays, camera_to_world, labels):
-    """거리 그림 → 정답 마스크. 바닥을 보는 픽셀은 바닥 정답 지도에서 종류를 읽고, 나머지는 0."""
+    """거리 그림 → label 마스크. 바닥을 보는 픽셀은 바닥 label 마스크에서 class 를 읽고, 나머지는 0."""
     d = np.where(np.isfinite(depth), depth, 0.0)
     points = np.stack([rays[0] * d, rays[1] * d, -d, np.ones_like(d)], axis=-1)       # 카메라 좌표의 점
     world = points @ np.array(camera_to_world)                                       # 월드 좌표 (USD 는 행 벡터 × 행렬)
@@ -131,7 +131,7 @@ def make_mask(depth, rays, camera_to_world, labels):
 
 
 def preview(image, mask):
-    """영상 | 정답(색) | 겹친 것 을 옆으로 붙인 그림."""
+    """영상 | label(색) | 겹친 것 을 옆으로 붙인 그림."""
     color = PALETTE[mask]
     blend = (image.astype(np.float32) * 0.45 + color.astype(np.float32) * 0.55).astype(np.uint8)
     return Image.fromarray(np.concatenate([image, color, blend], axis=1))
@@ -199,7 +199,7 @@ if __name__ == "__main__":
         with open(os.path.join(out, filename), "w") as f:
             f.write("\n".join(f"{i:06d}" for i in sorted(indices)) + "\n")
     print(f"저장: 영상 {saved}장, 학습용 {saved - n_val} · 검증용 {n_val}", flush=True)
-    print("종류별 픽셀 비율:", flush=True)
+    print("class 별 픽셀 비율:", flush=True)
     for k, share in enumerate(counts / counts.sum()):
         print(f"  {k} {pink_city.LABEL_NAMES[k]:<22} {share * 100:5.1f} %", flush=True)
     omni.timeline.get_timeline_interface().stop()

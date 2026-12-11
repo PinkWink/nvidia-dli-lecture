@@ -5,14 +5,14 @@
     source ~/pinklab_robotworld2026/install/setup.bash
     python3 42_pl2m_moveit/move_arm.py left ready                 # 이름 붙은 자세로 (SRDF 의 group_state)
     python3 42_pl2m_moveit/move_arm.py both carry                 # 두 팔 함께
-    python3 42_pl2m_moveit/move_arm.py left --shift 0.10 0 0.05   # 손끝을 지금 자리에서 앞으로 10 cm, 위로 5 cm
-    python3 42_pl2m_moveit/move_arm.py left --xyz 0.45 0.20 0.80  # 손끝을 베이스 기준 이 자리로
+    python3 42_pl2m_moveit/move_arm.py left --shift 0.10 0 0.05   # end effector 를 지금 자리에서 앞으로 10 cm, 위로 5 cm
+    python3 42_pl2m_moveit/move_arm.py left --xyz 0.45 0.20 0.80  # end effector 를 베이스 기준 이 자리로
     python3 42_pl2m_moveit/move_arm.py left ready --plan-only     # 계획만 하고 움직이지 않음
 
 목표의 두 종류
     관절 목표   "관절 7개가 각각 몇 도" 로 준다. 이름 붙은 자세가 이것이다
-    자세 목표   "손끝(tcp)이 어디에, 어느 방향으로" 로 준다. 관절 각도는 MoveIt 이 역기구학으로 찾는다
-손끝의 방향은 지금 방향을 지키게 합니다. 좌표는 로봇 베이스(base_footprint) 기준이고 x 앞 · y 왼쪽 · z 위 입니다.
+    자세 목표   "end effector(tcp)가 어디에, 어느 방향으로" 로 준다. 관절 각도는 MoveIt 이 역기구학으로 찾는다
+end effector 의 방향은 지금 방향을 지키게 합니다. 좌표는 로봇 베이스(base_footprint) 기준이고 x 앞 · y 왼쪽 · z 위 입니다.
 """
 import argparse
 import math
@@ -38,7 +38,7 @@ ERRORS = {value: name for name, value in vars(MoveItErrorCodes).items() if name.
 
 
 def tip(side):
-    return f"openarm_{side}_hand_tcp"                        # 손끝: 두 손가락 사이의 점
+    return f"openarm_{side}_hand_tcp"                        # end effector: 두 손가락 사이의 점
 
 
 def named_state(side, pose):
@@ -53,7 +53,7 @@ def named_state(side, pose):
 
 
 def pose_goal(side, position, orientation):
-    """손끝이 position 의 1 mm 안에, 방향은 orientation 에서 0.02 rad 안에 오게 하는 목표."""
+    """end effector 가 position 의 1 mm 안에, 방향은 orientation 에서 0.02 rad 안에 오게 하는 목표."""
     where = PositionConstraint(link_name=tip(side), weight=1.0)
     where.header.frame_id = BASE
     center = Pose()
@@ -74,14 +74,14 @@ class Arm(Node):
         self.listener = TransformListener(self.tf, self)
 
     def tip_pose(self, side, wait=5.0):
-        """손끝의 지금 위치와 방향 (베이스 기준). /tf 에서 읽는다 = 잰 관절 각도로 계산한 값."""
+        """end effector 의 지금 위치와 방향 (베이스 기준). /tf 에서 읽는다 = 잰 관절 각도로 계산한 값."""
         end = time.time() + wait
         while time.time() < end:
             rclpy.spin_once(self, timeout_sec=0.05)
             if self.tf.can_transform(BASE, tip(side), Time()):
                 t = self.tf.lookup_transform(BASE, tip(side), Time()).transform
                 return (t.translation.x, t.translation.y, t.translation.z), t.rotation
-        sys.exit("/tf 에서 손끝의 위치를 읽지 못함: moveit.launch.py 와 시뮬레이터가 떠 있는지 볼 것")
+        sys.exit("/tf 에서 end effector 의 위치를 읽지 못함: moveit.launch.py 와 시뮬레이터가 떠 있는지 볼 것")
 
     def move(self, group, constraints, plan_only=False, speed=0.3):
         goal = MoveGroup.Goal()
@@ -111,8 +111,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("side", choices=["left", "right", "both"])
     parser.add_argument("pose", nargs="?", help="이름 붙은 자세 (home · transport · ready · carry · hands_up)")
-    parser.add_argument("--xyz", type=float, nargs=3, metavar=("X", "Y", "Z"), help="손끝을 베이스 기준 이 자리로 [m]")
-    parser.add_argument("--shift", type=float, nargs=3, metavar=("DX", "DY", "DZ"), help="손끝을 지금 자리에서 이만큼 옮김 [m]")
+    parser.add_argument("--xyz", type=float, nargs=3, metavar=("X", "Y", "Z"), help="end effector 를 베이스 기준 이 자리로 [m]")
+    parser.add_argument("--shift", type=float, nargs=3, metavar=("DX", "DY", "DZ"), help="end effector 를 지금 자리에서 이만큼 옮김 [m]")
     parser.add_argument("--plan-only", action="store_true", help="계획만 하고 움직이지 않음")
     parser.add_argument("--speed", type=float, default=0.3, help="속도 · 가속도 한계의 몇 배로 움직일지 (0 ~ 1)")
     parser.add_argument("--tries", type=int, default=3, help="계획이 실패하면 다시 해 보는 횟수 (OMPL 은 무작위로 찾아서 가끔 실패한다)")
@@ -135,7 +135,7 @@ def main():
         wanted = tuple(args.xyz) if args.xyz else tuple(p + d for p, d in zip(position, args.shift))
         where, facing = pose_goal(args.side, wanted, orientation)
         constraints.position_constraints, constraints.orientation_constraints = [where], [facing]
-        what = "손끝을 (" + ", ".join(f"{value:.3f}" for value in wanted) + ") 로"
+        what = "end effector 를 (" + ", ".join(f"{value:.3f}" for value in wanted) + ") 로"
     group = "both_arms" if args.side == "both" else f"{args.side}_arm"
     for attempt in range(1, args.tries + 1):
         result = arm.move(group, constraints, args.plan_only, args.speed)
@@ -155,7 +155,7 @@ def main():
             rclpy.spin_once(arm, timeout_sec=0.05)            # 멈춘 뒤의 /tf 를 받는다
         reached, _ = arm.tip_pose(args.side)
         error = [(a - b) * 1000 for a, b in zip(reached, wanted)]
-        print(f"  손끝이 간 곳 ({reached[0]:.3f}, {reached[1]:.3f}, {reached[2]:.3f}),  목표와의 차이 x {error[0]:+.1f} · y {error[1]:+.1f} · z {error[2]:+.1f} mm"
+        print(f"  end effector 가 간 곳 ({reached[0]:.3f}, {reached[1]:.3f}, {reached[2]:.3f}),  목표와의 차이 x {error[0]:+.1f} · y {error[1]:+.1f} · z {error[2]:+.1f} mm"
               f"  (거리 {math.sqrt(sum(e * e for e in error)):.1f} mm)")
     rclpy.shutdown()
 

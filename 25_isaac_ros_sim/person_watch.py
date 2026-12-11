@@ -4,7 +4,7 @@
 Isaac ROS 컨테이너 안에서 실행한다.
     python3 person_watch.py
 
-/unet/raw_segmentation_mask 는 화소마다 종류 번호가 든 영상이다 (PeopleSemSegNet 은 0 = 그 밖, 1 = 사람).
+/unet/raw_segmentation_mask 는 화소마다 class 번호가 든 영상이다 (PeopleSemSegNet 은 0 = 그 밖, 1 = 사람).
 1초에 한 번, 사람 화소의 비율 · 사람이 있는 가로 범위 · 받은 영상 수를 출력한다.
 """
 import numpy as np
@@ -12,7 +12,7 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 
-PERSON = 1          # PeopleSemSegNet 의 사람 종류 번호
+PERSON = 1          # PeopleSemSegNet 의 사람 class 번호
 
 
 class PersonWatch(Node):

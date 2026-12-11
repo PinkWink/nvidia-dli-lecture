@@ -2,7 +2,7 @@
 
 - 강의 17 에서 저장한 지도 위에서 Pinky Pro 의 위치를 추정하고(AMCL), 목적지를 주면 스스로 가게 함(Nav2). [17. 핑크시티 지도 만들기](../17_pinky_slam/README.md) 다음 내용임.
 
-- 이 강의의 로봇은 도로를 모름. 지도에는 벽 · 건물 · 나무만 있어서, 보도를 가로질러 가장 짧은 길로 감.
+- 이 강의의 로봇은 도로를 모름. 지도에는 벽 · 건물 · 나무만 있어서, 보도를 가로질러 가장 짧은 경로로 감.
 
 ## 1. 준비 (한 번만)
 
@@ -92,12 +92,12 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 
 ## 공식 설정에서 바꾼 값
 
-- `18_pinky_nav2/nav2_params.yaml` 은 공식 저장소의 `pinky_navigation/params/nav2_params.yaml` 에서 아래 값만 바꿨음. 실행 파일(`bringup_launch.xml`)과 RViz2 설정(시점만 확대)은 공식 것을 씀.
+- `18_pinky_nav2/nav2_params.yaml` 은 공식 저장소의 `pinky_navigation/params/nav2_params.yaml` 에서 아래 값만 바꿨음. launch 파일(`bringup_launch.xml`)과 RViz2 설정(시점만 확대)은 공식 것을 씀.
 
 | 값 | 공식 설정 | 이 강의 | 뜻 |
 |---|---|---|---|
-| costmap `resolution` | 0.05 | 0.02 | 비용 지도 한 칸의 크기 [m]. 지도와 같게 |
-| local_costmap `width` · `height` | 3 | 2 | 로봇 주변만 보는 비용 지도의 크기 [m] |
+| costmap `resolution` | 0.05 | 0.02 | costmap 한 칸의 크기 [m]. 지도와 같게 |
+| local_costmap `width` · `height` | 3 | 2 | 로봇 주변만 보는 costmap 의 크기 [m] |
 | `lookahead_dist` | 0.6 | 0.25 | 경로에서 얼마나 앞의 점을 보고 따라갈지 [m] |
 | `min` · `max_lookahead_dist` | 0.3 · 0.9 | 0.15 · 0.4 | 위 값의 범위 |
 | `curvature_lookahead_dist` | 0.6 | 0.25 | 굽은 정도를 볼 때 내다보는 거리 [m] |
@@ -146,13 +146,13 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 9      <arg name="autostart" default="True"/>
 ```
 
-- 5 ~ 9번 줄: `<arg>` — 이 실행 파일이 받는 값과 그 **기본값**
+- 5 ~ 9번 줄: `<arg>` — 이 launch 파일이 받는 값과 그 **기본값**
     - 명령 뒤의 **이름:=값** 이 기본값을 덮어씀
 - 6 · 8번 줄: 강의 18 에서 준 것 — `map:=` 지도 파일, `params_file:=` 설정 파일
     - params_file 을 안 주면 공식 저장소의 설정을 씀
 - 7번 줄: **주의** — `use_sim_time` 의 기본값은 `False` (실물 로봇용)
     - 시뮬레이션에서는 명령에 `use_sim_time:=True` 를 꼭 붙여야 함
-    - 실물 Pinky Pro 에서 쓰는 실행 파일을 그대로 쓰기 때문
+    - 실물 Pinky Pro 에서 쓰는 launch 파일을 그대로 쓰기 때문
 
 ### 띄울 노드의 목록
 
@@ -194,12 +194,12 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 47              <arg name="use_sim_time" value="$(var use_sim_time)"/>
 ```
 
-- 24번 줄: `<node>` — 실제로 띄우는 것은 **상자 하나** (component_container)
+- 24번 줄: `<node>` — 실제로 띄우는 것은 **container 하나** (component_container)
     - 여덟 노드가 이 프로세스 하나 안에 들어가 돎
 - 25 ~ 26 · 28번 줄: `<param from=…>` — 설정 파일을 통째로 넘김. map · use_sim_time 은 따로 덮어씀
-- 34 ~ 37 · 45 ~ 47번 줄: `<include>` — 다른 실행 파일 둘을 불러옴 (localization · navigation)
+- 34 ~ 37 · 45 ~ 47번 줄: `<include>` — 다른 launch 파일 둘을 불러옴 (localization · navigation)
     - 받은 값(`$(var …)`)을 그대로 넘겨 줌
-    - 큰 실행 파일은 이렇게 작은 것들을 묶어 만듦
+    - 큰 launch 파일은 이렇게 작은 것들을 묶어 만듦
 
 ### `amcl` 지도 위에서 내 위치 찾기
 
@@ -220,13 +220,13 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 
 - 14 ~ 15번 줄: yaml 의 맨 위 이름 = **노드 이름** (amcl · controller_server · local_costmap …)
     - launch 의 목록과 짝이 맞아야 그 노드가 이 설정을 받음
-- 21 · 26 · 52번 줄: 틀과 토픽 — `base_footprint` · `map` · `scan`. 17-1 과 같은 이름
+- 21 · 26 · 52번 줄: frame 과 토픽 — `base_footprint` · `map` · `scan`. 17-1 과 같은 이름
     - 지도를 만들 때 slam_toolbox 가 하던 `map → odom` 을 이제 amcl 이 맡음
 - 53 ~ 54번 줄: **주의** — `initial_pose: [0, 0, 0]` : 처음 위치를 map 의 원점으로 가정함
     - 지도를 만들 때와 **같은 자리** 에서 시작해야 맞음 (16-1 의 기본 시작 위치)
     - 다른 자리에서 시작했다면 RViz2 의 2D Pose Estimate 로 알려 줌 (강의 18 의 7절)
 
-### `local_costmap` 로봇 주변의 비용 지도
+### `local_costmap` 로봇 주변의 costmap
 
 - `18_pinky_nav2/nav2_params.yaml` 191 ~ 198번 줄
 
@@ -243,7 +243,7 @@ ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
 
 - 193 ~ 195번 줄: `rolling_window` — 로봇을 따라 움직이는 `2 × 2 m` 의 창. 이 안의 장애물만 피함
     - 공식 설정은 3 m — 도시 전체가 3 m 라서 2 m 로 줄임
-- 196번 줄: `resolution: 0.02` — 비용 지도의 한 칸. 17-1 의 지도와 같은 크기로 맞춤
+- 196번 줄: `resolution: 0.02` — costmap 의 한 칸. 17-1 의 지도와 같은 크기로 맞춤
 - 198번 줄: **주의** — `footprint` 는 로봇의 실제 크기 (가로 · 세로 0.12 m 의 사각형)
     - 작게 적으면 벽에 닿고, 크게 적으면 지나갈 수 있는 길도 못 지나감
     - 다른 로봇에 이 파일을 쓰려면 가장 먼저 고칠 값

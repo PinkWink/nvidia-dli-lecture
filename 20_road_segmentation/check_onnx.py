@@ -20,7 +20,7 @@ WIDTH, HEIGHT, MEAN, STD = 320, 180, 0.5, 0.25           # train.py 와 같은 �
 
 
 def segment(net, bgr):
-    """OpenCV 영상(BGR) 한 장 → 종류 번호 그림 (180 × 320)."""
+    """OpenCV 영상(BGR) 한 장 → class 번호 그림 (180 × 320)."""
     rgb = cv2.cvtColor(cv2.resize(bgr, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
     x = ((rgb.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1)[None]      # (1, 3, H, W)
     net.setInput(x)

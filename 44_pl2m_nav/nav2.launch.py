@@ -8,8 +8,8 @@
 띄우는 것
     robot_state_publisher   /joint_states 로 링크 사이의 /tf 를 낸다 (base_footprint → laser_link 가 여기서 나온다)
     map_server · amcl       지도를 내고, 라이다로 지도 위의 위치를 추정한다 (/tf 의 map → odom)
-    planner_server          목적지까지의 길을 찾는다
-    controller_server       길을 따라가는 /cmd_vel 을 낸다
+    planner_server          목적지까지의 경로를 찾는다
+    controller_server       경로를 따라가는 /cmd_vel 을 낸다
     behavior_server         막혔을 때의 동작 (제자리 돌기 · 뒤로 가기 · 기다리기)
     bt_navigator            /navigate_to_pose 액션을 받아 위의 것들을 순서대로 부린다
 """
@@ -42,7 +42,7 @@ def setup(context):
     nodes.append(Node(package="nav2_amcl", executable="amcl", name="amcl", output="screen",
                       parameters=[params, {"initial_pose": {"x": x, "y": y, "z": 0.0, "yaw": yaw}}]))
     managed += ["map_server", "amcl"]
-    # 길이 막혔을 때만 다시 계획하는 행동 트리 (원본과 같음): 1초마다 다시 계획하면 도착 직전에 로봇이 좌우로 흔들렸다고 함
+    # 경로가 막혔을 때만 다시 계획하는 행동 트리 (원본과 같음): 1초마다 다시 계획하면 도착 직전에 로봇이 좌우로 흔들렸다고 함
     tree = os.path.join(get_package_share_directory("nav2_bt_navigator"), "behavior_trees",
                         "navigate_w_recovery_and_replanning_only_if_path_becomes_invalid.xml")
     for package, name in (("nav2_controller", "controller_server"), ("nav2_planner", "planner_server"), ("nav2_smoother", "smoother_server"),

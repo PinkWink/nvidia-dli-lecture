@@ -71,7 +71,7 @@ cd ~/nvidia-dli-lecture
 ```text
 URDF: /home/pw/nvidia-dli-lecture/work/carter/urdf/carter.urdf
 로봇 이름: carter, 링크 7개, 관절 6개
-링크                   질량[kg]  충돌 모양
+링크                   질량[kg]  collision
 chassis_link          45.88  상자 (.55 .40 .54 m)
 left_wheel_link    4.195729  원기둥 (반지름 0.240 m, 폭 0.1 m)
 right_wheel_link   4.195729  원기둥 (반지름 0.240 m, 폭 0.1 m)
@@ -95,13 +95,13 @@ left_wheel   PhysicsRevoluteJoint   Y   chassis_link → left_wheel_link        
 rear_pivot   PhysicsRevoluteJoint   Z   chassis_link → rear_pivot_link             0.0       0.0
 rear_axle    PhysicsRevoluteJoint   Y   rear_pivot_link → rear_wheel_link          0.0       0.0
 right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link            0.0     307.9
-   시간[s]     몸체 높이 z[m]
+   시간[s]  chassis 높이 z[m]
      0.0          0.300
      0.5          0.240
      1.0          0.240
      1.5          0.240
      2.0          0.240
-결과: 바퀴로 바닥에 섰습니다. 몸체 높이 0.24 m = 바퀴 반지름.
+결과: 바퀴로 바닥에 섰습니다. chassis 높이 0.24 m = 바퀴 반지름.
 ```
 
 - 이 표들 앞뒤로 `[Warning]` 등 로그가 함께 나옴. 정상임.
@@ -118,8 +118,8 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 
 | 옵션 | 결과 |
 |---|---|
-| (없음) Moveable Base | 0.3 m 에서 떨어져 바퀴로 섬 (몸체 높이 0.24 m) |
-| `--fixed-base` Static Base | 몸체가 0.30 m 에 고정됨 |
+| (없음) Moveable Base | 0.3 m 에서 떨어져 바퀴로 섬 (chassis 높이 0.24 m) |
+| `--fixed-base` Static Base | chassis 가 0.30 m 에 고정됨 |
 | `--gui` | 창으로 보기 (창을 닫으면 끝) |
 | `--save 경로` | Play 전 장면을 USD 로 저장 |
 
@@ -151,7 +151,7 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 - 읽는 파일: `work/carter/urdf/carter.urdf`, `08_urdf_import/import_carter.py`.
 - 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
 
-### `<link>` 부품 하나: 몸체
+### `<link>` 부품 하나: chassis
 
 - `work/carter/urdf/carter.urdf` 2 ~ 19번 줄
 
@@ -185,7 +185,7 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
     - `<origin xyz>` = 상자의 중심. 링크 원점에서 뒤 0.08 · 위 0.15 m
 - 17 ~ 19번 줄: `<inertial>` = **무게** — 질량 45.88 kg (다음 줄에는 관성)
     - 단위는 정해져 있음. 길이 `m` · 질량 `kg` · 각도 `rad`
-- 4 · 11번 줄: **주의** — 보이는 모양과 부딪히는 모양은 **따로** 적음
+- 4 · 11번 줄: **주의** — 보이는 모양과 collision 은 **따로** 적음
     - 겉은 멀쩡한데 바닥에 박히거나 뜨면 → collision 부터 확인
     - 시뮬레이터가 계산하는 것은 `collision` 과 `inertial`
 
@@ -210,12 +210,12 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 36        </collision>
 ```
 
-- 31 ~ 36번 줄: 바퀴의 충돌 모양은 **원기둥** — 반지름 0.240 m, 폭 0.1 m
+- 31 ~ 36번 줄: 바퀴의 collision 은 **원기둥** — 반지름 0.240 m, 폭 0.1 m
 - 32번 줄: **주의** — URDF 의 원기둥은 기본이 **세워진** 모양 (축이 z)
     - `rpy` 로 돌려 눕혀야 바퀴가 됨 (1.57 rad = 90도)
     - `rpy` = x · y · z 축 둘레로 돌린 각도 [rad]
 - 34번 줄: 반지름 `0.24 m` — 강의 8 에서 로봇이 **높이 0.24 m** 에 선 이유
-    - 몸체의 원점 = 바퀴 축의 높이 세 바퀴의 바닥 높이가 거의 같음. → 셋 다 바닥에 닿음
+    - chassis 의 원점 = 바퀴 축의 높이 세 바퀴의 바닥 높이가 거의 같음. → 셋 다 바닥에 닿음
 
 ### `<joint>` 두 링크의 연결: 바퀴
 
@@ -238,7 +238,7 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 
 - 139번 줄: `<joint>` = 두 링크를 잇는 **연결** — `type` 이 움직이는 방식
     - continuous = 끝없이 도는 관절 (바퀴)
-- 142 ~ 143번 줄: `parent → child` : 몸체(chassis_link)에 왼쪽 바퀴(left_wheel_link)를 붙임
+- 142 ~ 143번 줄: `parent → child` : chassis(chassis_link)에 왼쪽 바퀴(left_wheel_link)를 붙임
 - 140번 줄: `<origin xyz>` = 부모 기준으로 **어디에** 붙는지 — 왼쪽으로 0.314 m
     - 좌표 규칙: **x 앞 · y 왼쪽 · z 위** right_wheel 은 y 가 - (오른쪽)
 - 141번 줄: `<axis xyz>` = **어느 축** 으로 도는지 — 0 1 0 = y 축 (좌우를 잇는 축)
@@ -268,11 +268,11 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 162     </joint>
 ```
 
-- 151 ~ 156번 줄: `rear_pivot` — 몸체 뒤에 붙고, 축이 `0 0 1 (z)` → 좌우로 방향을 트는 관절
-- 157 ~ 162번 줄: `rear_axle` — 부모가 몸체가 아니라 `rear_pivot_link`
+- 151 ~ 156번 줄: `rear_pivot` — chassis 뒤에 붙고, 축이 `0 0 1 (z)` → 좌우로 방향을 트는 관절
+- 157 ~ 162번 줄: `rear_axle` — 부모가 chassis 가 아니라 `rear_pivot_link`
     - 방향을 트는 관절 끝에 굴러가는 바퀴 = **캐스터**. 관절은 이렇게 사슬로 이어짐
 - 127 ~ 131번 줄: `type="fixed"` = 움직이지 않고 붙어 있는 연결
-    - com_offset 은 20 kg 덩어리 — 몸체 뒤 0.3 m 에 붙어 무게중심을 뒤로 옮김
+    - com_offset 은 20 kg 덩어리 — chassis 뒤 0.3 m 에 붙어 무게중심을 뒤로 옮김
     - 보이는 모양(visual)이 없는 링크 → 화면에는 안 보임
 
 ### `read_urdf()` URDF 를 읽어 표로
@@ -318,7 +318,7 @@ right_wheel  PhysicsRevoluteJoint   Y   chassis_link → right_wheel_link       
 ```
 
 - 113 ~ 114번 줄: 화면의 `Links: Moveable Base` = 코드의 `fix_base = False`
-    - True 면 몸체가 공중에 고정됨 (강의 8 의 --fixed-base)
+    - True 면 chassis 가 공중에 고정됨 (강의 8 의 --fixed-base)
     - `URDFCreateImportConfig` = 가져오기 옵션 묶음을 만듦
 - 115번 줄: `merge_fixed_joints = False` — 고정 관절로 붙은 com_offset · imu 를 합치지 않음
     - 그래서 Stage 에 링크가 **7개** 그대로 보임

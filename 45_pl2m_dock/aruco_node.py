@@ -7,7 +7,7 @@
     python3 45_pl2m_dock/aruco_node.py --save markers.png         # 마커에 테두리를 그린 영상 한 장을 저장
     python3 45_pl2m_dock/aruco_node.py --window                   # 카메라 영상을 창으로 보기 (찾은 마커에 테두리)
 
-쓰는 것은 영상, 렌즈 값(camera_info), 카메라가 로봇에 달린 자리(/tf) 뿐이다. 시뮬레이터의 참값은 쓰지 않으므로 실제 로봇에서도 같은 코드가 돈다.
+쓰는 것은 영상, camera intrinsics(camera_info), 카메라가 로봇에 달린 자리(/tf) 뿐이다. 시뮬레이터의 참값은 쓰지 않으므로 실제 로봇에서도 같은 코드가 돈다.
     영상에서 네 꼭짓점 찾기      cv2.aruco
     꼭짓점 → 카메라 기준 자세    cv2.solvePnP (마커의 한 변이 0.15 m 라는 것을 안다)
     카메라 기준 → 로봇 기준      /tf 의 base_footprint → base_camera_optical_frame
@@ -79,7 +79,7 @@ class MarkerDetector(Node):
         self.create_subscription(Image, "/base_camera/image_raw", self.on_image, qos_profile_sensor_data)
 
     def on_info(self, msg):
-        self.matrix = np.array(msg.k, dtype=np.float64).reshape(3, 3)          # 렌즈 값: 초점 거리와 영상의 중심 [픽셀]
+        self.matrix = np.array(msg.k, dtype=np.float64).reshape(3, 3)          # camera intrinsics: 초점 거리와 영상의 중심 [픽셀]
 
     def on_image(self, msg):
         if self.matrix is None:

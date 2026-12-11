@@ -66,7 +66,7 @@ cd ~/isaacsim
 | `Simulation Time` | Isaac Read Simulation Time | 시각 도장 |
 | `Read Lidar` | Isaac Read Lidar Beams Node | 라이다 값 읽기 |
 | `Laser Scan` | ROS2 Publish Laser Scan | `/scan` 내보내기 |
-| `Render Product` | Isaac Create Render Product | 카메라 화면을 그리는 곳 만들기 |
+| `Render Product` | Isaac Create Render Product | 카메라 화면을 rendering 하는 곳 만들기 |
 | `Camera Helper` | ROS2 Camera Helper | `/camera/image_raw` 내보내기 |
 | `Isaac Read IMU` | Isaac Read IMU Node | IMU 값 읽기 |
 | `Publish Imu` | ROS2 Publish Imu | `/imu` 내보내기 |

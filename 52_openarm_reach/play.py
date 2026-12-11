@@ -4,7 +4,7 @@
     ~/IsaacLab/isaaclab.sh -p 52_openarm_reach/play.py --headless --num_envs 256 --seconds 12     # 숫자로 평가
     옵션: --checkpoint 파일 (없으면 가장 최근 학습의 마지막 정책)  --wide · --carry_start · --full_twist (학습할 때 준 것과 같게)
 
-평가: 목표는 4초마다 바뀝니다. 바뀌기 직전에 손이 목표에서 얼마나 떨어져 있는지(자리 · 방향)를 모아 평균을 냅니다.
+평가: 목표는 4초마다 바뀝니다. 바뀌기 직전에 end effector 가 목표에서 얼마나 떨어져 있는지(자리 · 방향)를 모아 평균을 냅니다.
 """
 import argparse
 import glob

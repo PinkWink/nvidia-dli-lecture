@@ -9,7 +9,7 @@
     ~/isaacsim/python.sh 45_pl2m_dock/pl2m_dock.py --gui --view drinks      # 음료대 가까이에서 보기 (--view booth: 음료대와 상담 테이블 1 이 함께)
 
 강의 44 의 장면(부스 · PL-2M · 라이다 · 바퀴 오도메트리)에 더하는 것
-    마커 6장     스테이션마다 2장. 테이블 앞면, 높이 0.3 m. 그림만 있고 충돌체가 없어 라이다에는 보이지 않는다
+    마커 6장     스테이션마다 2장. 테이블 앞면, 높이 0.3 m. 그림만 있고 collider 가 없어 라이다에는 보이지 않는다
     앞 카메라    base_camera_link 자리. 640 × 480, 세로 화각 65°, 1초에 10장
     내는 토픽    /base_camera/image_raw   /base_camera/camera_info
 """
@@ -97,7 +97,7 @@ def add_camera(stage):
 
 
 def add_camera_publishers():
-    """/base_camera/image_raw (영상) · /base_camera/camera_info (렌즈 값) 를 낸다."""
+    """/base_camera/image_raw (영상) · /base_camera/camera_info (camera intrinsics) 를 낸다."""
     keys = og.Controller.Keys
     helpers = ["ImageHelper", "InfoHelper"]
     og.Controller.edit({"graph_path": CAMERA_GRAPH, "evaluator_name": "execution"}, {

@@ -4,15 +4,15 @@
     source ~/pinklab_robotworld2026/install/setup.bash            # 메시지 형식 warehouse_interfaces/Detection3DArray
     ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py                     # 찾는 대로 낸다
     ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --print             # 1초마다 찾은 컵을 출력
-    ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --save cups.png     # 찾은 컵에 상자를 그린 영상 한 장을 저장
+    ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --save cups.png     # 찾은 컵에 bounding box 를 그린 영상 한 장을 저장
     ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --window            # 카메라 영상을 창으로 보기
     ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --timing            # 한 장을 처리하는 시간을 단계별로 출력 (강의 49)
     ~/yolo_venv/bin/python 47_pl2m_vision/cup_detector.py --surface           # 비교용: 반지름만큼 더 들어가지 않고 보이는 면의 점을 낸다
 
 YOLO 가 설치된 가상환경의 파이썬(강의 28)으로 실행하고, ROS 2 는 그 터미널에서 source 해 둔다.
-쓰는 것은 색 영상, 깊이 영상, 렌즈 값(camera_info), 카메라가 로봇에 달린 자리(/tf) 뿐이다. 시뮬레이터의 참값은 쓰지 않는다.
-    색 영상 → 상자와 이름         YOLO (make_dataset.py 의 데이터로 학습한 것)
-    상자 + 깊이 → 카메라 기준의 점  locate.py
+쓰는 것은 색 영상, 깊이 영상, camera intrinsics(camera_info), 카메라가 로봇에 달린 자리(/tf) 뿐이다. 시뮬레이터의 참값은 쓰지 않는다.
+    색 영상 → bounding box 와 이름         YOLO (make_dataset.py 의 데이터로 학습한 것)
+    bounding box + 깊이 → 카메라 기준의 점  locate.py
     카메라 기준 → 로봇 기준        /tf 의 base_footprint → head_camera_optical_frame
 """
 import argparse
@@ -68,13 +68,13 @@ class CupDetector(Node):
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
         self.publisher = self.create_publisher(Detection3DArray, "/vision/detections", 10)
-        self.picture = self.create_publisher(Image, "/vision/cups_image", 2)   # 찾은 컵에 상자를 그린 영상 (rqt_image_view 로 본다)
+        self.picture = self.create_publisher(Image, "/vision/cups_image", 2)   # 찾은 컵에 bounding box 를 그린 영상 (rqt_image_view 로 본다)
         self.create_subscription(CameraInfo, "/head_camera/camera_info", self.on_info, qos_profile_sensor_data)
         self.create_subscription(Image, "/head_camera/depth", self.on_depth, qos_profile_sensor_data)
         self.create_subscription(Image, "/head_camera/image_raw", self.on_image, qos_profile_sensor_data)
 
     def on_info(self, msg):
-        self.matrix = np.array(msg.k, dtype=np.float64).reshape(3, 3)          # 렌즈 값: 초점 거리와 영상의 중심 [픽셀]
+        self.matrix = np.array(msg.k, dtype=np.float64).reshape(3, 3)          # camera intrinsics: 초점 거리와 영상의 중심 [픽셀]
 
     def on_depth(self, msg):
         self.pair((msg.header.stamp.sec, msg.header.stamp.nanosec), depth=np.frombuffer(msg.data, np.float32).reshape(msg.height, msg.width))
@@ -130,7 +130,7 @@ class CupDetector(Node):
                 cv2.rectangle(picture, (x1, y1), (x2, y2), COLORS.get(label, (255, 255, 255)), 2)
                 color = COLORS.get(label, (255, 255, 255))
                 cv2.putText(picture, f"{label.replace('cup_', '')} {score:.2f}", (x1 - 12, y1 - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
-                if center is not None:                                         # 상자 아래에 로봇 기준의 자리 (앞, 왼쪽) [m]
+                if center is not None:                                         # bounding box 아래에 로봇 기준의 자리 (앞, 왼쪽) [m]
                     cv2.putText(picture, f"{center[0]:.2f}, {center[1]:+.2f}", (x1 - 22, y2 + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
             if watched:
                 self.picture.publish(Image(header=msg.header, height=msg.height, width=msg.width, encoding="bgr8", step=3 * msg.width, data=picture.tobytes()))
@@ -161,7 +161,7 @@ def main():
     parser.add_argument("--device", help="YOLO 를 돌릴 곳: cpu 또는 0 (GPU). 주지 않으면 GPU 가 있을 때 GPU")
     parser.add_argument("--print", action="store_true", dest="show", help="1초마다 찾은 컵을 출력")
     parser.add_argument("--timing", action="store_true", help="한 장을 처리하는 시간을 단계별로 출력 (--print 와 함께 나온다)")
-    parser.add_argument("--save", metavar="PNG", help="찾은 컵에 상자를 그린 영상 한 장을 저장")
+    parser.add_argument("--save", metavar="PNG", help="찾은 컵에 bounding box 를 그린 영상 한 장을 저장")
     parser.add_argument("--window", action="store_true", help="카메라 영상을 창으로 띄운다")
     args = parser.parse_args()
     rclpy.init()

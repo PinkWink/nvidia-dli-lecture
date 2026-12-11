@@ -163,7 +163,7 @@ python3 person_watch.py
 
 - 두 번째 대괄호의 긴 숫자는 시각임. 줄이 길어 터미널에서는 끝의 `1초 동안 22장` 이 다음 줄로 넘어가 보임.
 
-- `/unet/raw_segmentation_mask` 를 읽음. 화소마다 종류 번호(0 = 그 밖, 1 = 사람)가 든 영상임.
+- `/unet/raw_segmentation_mask` 를 읽음. 화소마다 class 번호(0 = 그 밖, 1 = 사람)가 든 영상임.
 - 사람이 화면의 1.6 ~ 1.7 % 이고, 가로 545 ~ 608 화소 사이에 있음. 위 그림의 빨간 덩어리 자리임.
 - **1초에 22 ~ 23장**이 처리됨 (강의 PC, RTX 5060 Ti. Isaac Sim 과 같은 GPU 를 나눠 씀).
 - 로봇이라면 이 숫자로 판단함. 예: 사람이 화면 가운데에 일정 비율 이상이면 멈춤.
@@ -171,7 +171,7 @@ python3 person_watch.py
 ### person_watch.py 의 핵심
 
 ```python
-PERSON = 1          # PeopleSemSegNet 의 사람 종류 번호
+PERSON = 1          # PeopleSemSegNet 의 사람 class 번호
 
 mask = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.step)[:, :msg.width]
 person = mask == PERSON
@@ -238,7 +238,7 @@ columns = np.flatnonzero(person.any(axis=0))
 
 - 18 ~ 20번 줄: ROS 2 노드 = `Node` 를 물려받은 클래스 하나. 이 노드의 이름은 person_watch
 - 23번 줄: `create_subscription` — 토픽이 올 때마다 `on_mask` 를 불러 달라고 등록
-    - 토픽은 /unet/raw_segmentation_mask : 화소마다 종류 번호 (0 그 밖 · 1 사람)
+    - 토픽은 /unet/raw_segmentation_mask : 화소마다 class 번호 (0 그 밖 · 1 사람)
 - 24번 줄: `create_timer(1.0, …)` — 1초마다 `report` 를 불러 달라고 등록
 - 26 ~ 28번 줄: **주의** — 영상이 올 때마다 하는 일은 **세기와 기억** 뿐
     - 계산과 출력은 1초에 한 번 → '1초 동안 N장' 이 곧 처리 속도가 됨
@@ -265,7 +265,7 @@ columns = np.flatnonzero(person.any(axis=0))
 
 - 35번 줄: **주의** — 한 줄의 바이트 수(`step`)가 화소 수(`width`)보다 클 수 있음
     - `step` 으로 모양을 잡은 다음, `width` 만큼만 잘라 씀
-- 36 ~ 37번 줄: 사람(종류 1)인 화소를 골라 — 그 **비율** 이 '사람 몇 %'
+- 36 ~ 37번 줄: 사람(class 1)인 화소를 골라 — 그 **비율** 이 '사람 몇 %'
     - 강의 25 의 값: `1.6 ~ 1.7 %`
 - 38 ~ 39번 줄: 사람이 한 화소라도 있는 **열** 을 찾아 — 가장 왼쪽과 오른쪽이 '가로 몇 ~ 몇 화소'
     - 강의 25 의 값: `545 ~ 608` (영상 960 × 544)

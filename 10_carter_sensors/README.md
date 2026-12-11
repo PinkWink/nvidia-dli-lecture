@@ -82,7 +82,7 @@ git pull
 | 옵션 | 결과 |
 |---|---|
 | (없음) | 빔 900개 중 235개가 장애물에 닿음 |
-| `--no-obstacle-physics` | 0개 — 충돌체가 없으면 빔이 통과 (`안 잡힘`) |
+| `--no-obstacle-physics` | 0개 — collider 가 없으면 빔이 통과 (`안 잡힘`) |
 | `--gui` | 창으로 보기. 라이다 선이 그려짐 |
 | `--keyboard` | 창을 띄우고 W A S D 로 조종 (최대 0.5 m/s) |
 
@@ -112,7 +112,7 @@ right_owl        카메라             1  camera
 back_owl         카메라             1  camera
 chassis_imu      IMU             1  Imu_Sensor
 합계: 카메라 12개, IMU 5개, 라이다 (RTX) 3개
-회전 관절                  구동 Damping
+회전 관절                  drive Damping
 joint_caster_base      10
 joint_swing_left       1e-05
 joint_swing_right      1e-05
@@ -143,7 +143,7 @@ joint_wheel_right      1e+06
 
 | 옵션 | 뜻 |
 |---|---|
-| `--no-obstacle-physics` | 장애물에 충돌체를 주지 않음 |
+| `--no-obstacle-physics` | 장애물에 collider 를 주지 않음 |
 | `--image 경로` | 카메라 사진 저장 경로 (기본 `work/carter_camera.png`) |
 | `--keyboard` | 창을 띄우고 W A S D 로 조종 |
 | `--gui` | 창을 띄움 |

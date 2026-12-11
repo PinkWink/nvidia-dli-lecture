@@ -251,7 +251,7 @@ ros2 topic list -t
     - nodeNamespace 에 pinky1 을 넣으면 /pinky1/cmd_vel 이 됨 (강의 35)
 - 89 ~ 92번 줄: 차동 제어기: 바퀴 반지름 · 바퀴 사이 거리 · 최대 속도
     - 11-1 에서 본 0.028 · 0.0961 — 강의 11 과 같은 숫자를 가져다 씀
-- 93 ~ 94번 줄: 관절 제어기: **어느 로봇** 의 **어느 관절** 인지 — /World/pinky 의 바퀴 관절 두 개
+- 93 ~ 94번 줄: Articulation Controller: **어느 로봇** 의 **어느 관절** 인지 — /World/pinky 의 바퀴 관절 두 개
     - 강의 14 에서는 관절 이름을 노드 세 개로 만들어 넣었음. 코드에서는 목록을 바로 넣음
 
 ### `add_cmd_vel_subscriber()` ③ 선 잇기
@@ -278,7 +278,7 @@ ros2 topic list -t
     - 메시지가 올 때만이 아니라 **매 프레임** 계산하게 됨
 - 101 ~ 104번 줄: Twist 의 숫자 여섯 개 중 **직진 x** 와 **회전 z** 만 꺼내 씀
     - 바퀴 두 개짜리 로봇은 옆으로 갈 수 없어 나머지는 쓰지 않음
-- 105번 줄: 차동 제어기가 계산한 좌우 바퀴 속도 → 관절 제어기 → 바퀴
+- 105번 줄: 차동 제어기가 계산한 좌우 바퀴 속도 → Articulation Controller → 바퀴
 
 ### `add_state_publishers()` 로봇의 상태
 
@@ -298,7 +298,7 @@ ros2 topic list -t
 ```
 
 - 132 ~ 135번 줄: `/odom` — 출발점에서 본 로봇의 위치와 속도
-    - 기준 틀은 `odom`, 로봇 틀은 `base_footprint`
+    - 기준 frame 은 `odom`, 로봇 frame 은 `base_footprint`
     - base_footprint = 11-1 에서 본 '로봇의 자리'
 - 136 ~ 137번 줄: `/tf` — 같은 내용을 좌표 변환으로: odom → base_footprint
 - 138 ~ 139번 줄: `/joint_states` — 바퀴 관절이 지금 몇 도 돌아가 있는지

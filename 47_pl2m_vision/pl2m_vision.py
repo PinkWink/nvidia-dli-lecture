@@ -4,7 +4,7 @@
     ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --start drinks             # 음료대 앞(Nav2 의 목적지)에서 시작
     ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --start drinks --docked    # 음료대에 도킹한 자리에서 시작
     ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --start drinks --docked --shuffle 3
-                                                                                  # 컵을 음료대 위 아무 데나 놓는다 (3 = 무작위 씨앗)
+                                                                                  # 컵을 음료대 위 아무 데나 놓는다 (3 = 무작위 seed)
     ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --shuffle 3 --front        # 팔이 닿는 앞줄에만 놓는다 (강의 48)
     ~/isaacsim/python.sh 47_pl2m_vision/pl2m_vision.py --start drinks --docked --cups cup_pink=7.60,-1.60 cup_blue=7.80,-1.70
                                                                                   # 컵의 자리를 직접 정한다 (부스 좌표 x,y)
@@ -84,7 +84,7 @@ def add_head_camera(stage):
 
 
 def add_head_publishers():
-    """/head_camera/image_raw (색) · /head_camera/depth (깊이) · /head_camera/camera_info (렌즈 값) 를 낸다.
+    """/head_camera/image_raw (색) · /head_camera/depth (깊이) · /head_camera/camera_info (camera intrinsics) 를 낸다.
 
     세 토픽은 같은 화면에서 나와 시각(header.stamp)이 같다. 받는 쪽은 시각이 같은 색과 깊이를 짝지어 쓴다.
     """

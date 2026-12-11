@@ -82,11 +82,11 @@ MuJoCo 장면 파일: /home/student/nvidia-dli-lecture/work/booth/booth.xml
 
 - 크기 표기가 다른 곳이 있음. MuJoCo 의 상자 `size` 는 **절반 크기**라 두 배를 해서 넣음.
 
-### 충돌체를 붙이는 기준
+### collider 를 붙이는 기준
 
-- `group="0"` 인 도형 가운데 290개에 충돌체(Collider)를 붙임. 벽, 가구, 사람이 여기에 듦.
+- `group="0"` 인 도형 가운데 290개에 collider 를 붙임. 벽, 가구, 사람이 여기에 듦.
 - 장식(벽 그림, 머리 위 간판)에는 붙이지 않음.
-- 원본에서 사람은 "보이지만 부딪히지는 않는" 도형이었음. Isaac Sim 의 PhysX 라이다는 충돌체만 보므로, 사람에게도 충돌체를 붙였음.
+- 원본에서 사람은 "보이지만 부딪히지는 않는" 도형이었음. Isaac Sim 의 PhysX 라이다는 collider 만 보므로, 사람에게도 collider 를 붙였음.
 
 ### 바닥판은 색만 옮김
 
@@ -120,7 +120,7 @@ if name.startswith("booth_floor"):                # 부스 바닥판: 상자 대
 
 ```text
 옮긴 도형: box 155, capsule 120, sphere 45, cylinder 39, plane 30, mesh 3, 옮기지 않음 1
-재질 61개, 카메라 7개, 충돌체 290개
+재질 61개, 카메라 7개, collider 290개
 조명 30개 (등기구 12 · 위의 큰 조명 1 · 안쪽 조명 7 · 분홍빛 5 · LED 줄 5)
 장면 저장: /home/student/nvidia-dli-lecture/work/booth/booth.usd
 사진 저장: /home/student/nvidia-dli-lecture/work/booth/photos/booth_bird1.png
@@ -241,10 +241,10 @@ st.Set([(0, 0), (1, 0), (1, 1), (0, 1)])
 - 점 네 개로 된 네모 한 장임 (일부만 보였음). `st` 는 "그림의 어느 구석이 어느 점에 오는지" 를 적는 값.
 - 평면의 방향은 MJCF 의 `xyaxes`(가로 · 세로 방향)를 회전으로 바꿔 줌.
 
-### 충돌체
+### collider
 
 ```python
-if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 · 카메라에 보이는 것 → 충돌체
+if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 · 카메라에 보이는 것 → collider
     UsdPhysics.CollisionAPI.Apply(prim)
 ```
 
@@ -302,7 +302,7 @@ if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 
 
 - MuJoCo 와 Isaac Sim 은 좌표계와 단위가 같아, 장면 파일의 숫자를 그대로 옮길 수 있음.
 - 도형은 종류별로 대응하는 Prim 이 있음. 크기 표기(절반 크기)와 방향 표기만 바꿔 줌.
-- 충돌체는 "로봇이 부딪히거나 라이다로 봐야 하는 것" 에만 붙임.
+- collider 는 "로봇이 부딪히거나 라이다로 봐야 하는 것" 에만 붙임.
 - 넓고 얇은 상자는 바퀴가 딛는 바닥으로 쓰지 않음. 윗면만 맞추고 아래로 두껍게 함 (10 cm 부터 괜찮았음).
 - 조명은 한 가지로 비추지 않음. 전체는 어둡게, 보여 줄 곳은 스포트라이트로, 선은 LED 줄로 나눠 넣음.
 - 부스(장면)와 로봇, 물체는 Stage 에서 따로 둠. 부스만 저장하면 62 KB, 로봇까지 넣으면 112 MB 임.

@@ -1,7 +1,7 @@
 """강의 32: 핑크랩 로터리 역진자의 강화학습 환경 (Isaac Lab, Direct 방식).
 
 팔(base_to_arm)을 모터가 수평으로 돌리고, 팔 끝의 진자(arm_to_pendulum)는 모터 없이 자유롭게 돕니다.
-정책은 팔의 각가속도만 정합니다. 매달린 진자를 흔들어 위로 세우고, 세운 채 버티는 것이 과제입니다.
+정책은 팔의 각가속도만 정합니다. 매달린 진자를 흔들어 위로 세우고, 세운 채 버티는 것이 task 입니다.
 
 실물과 맞춘 것
     행동      a ∈ [-1, 1] → 팔 각가속도 150·a rad/s² (실물 펌웨어와 같은 약속). 속도로 적분하고 ±5 rad/s 에서 자름
@@ -47,10 +47,10 @@ ROBOT_CFG = ArticulationCfg(
     spawn=sim_utils.UsdFileCfg(usd_path=MODEL),
     init_state=ArticulationCfg.InitialStateCfg(joint_pos={"base_to_arm": 0.0, "arm_to_pendulum": 0.0}),
     actuators={
-        # 팔: 주어진 속도를 그대로 따라가는 구동기 (스텝모터). 힘의 한계는 모터의 유지 토크
+        # 팔: 주어진 속도를 그대로 따라가는 actuator (스텝모터). 힘의 한계는 모터의 유지 토크
         "motor": ImplicitActuatorCfg(joint_names_expr=["base_to_arm"], stiffness=0.0, damping=16414.0,
                                      effort_limit_sim=0.14, velocity_limit_sim=50.0),
-        # 진자: 구동 없음. 마찰은 아래 _apply_action 에서 토크로 넣는다
+        # 진자: drive 없음. 마찰은 아래 _apply_action 에서 토크로 넣는다
         "pendulum": ImplicitActuatorCfg(joint_names_expr=["arm_to_pendulum"], stiffness=0.0, damping=0.0),
     },
 )
@@ -174,7 +174,7 @@ class PendulumEnv(DirectRLEnv):
                 - self.cfg.arm_speed_weight * arm_speed ** 2
                 - self.cfg.action_rate_weight * (self.action - self.previous_action) ** 2)
 
-    # ---- 끝 ----
+    # ---- termination ----
     def _get_dones(self) -> tuple[torch.Tensor, torch.Tensor]:
         time_out = self.episode_length_buf >= self.max_episode_length - 1
         return torch.zeros_like(time_out), time_out        # 시간이 다 될 때만 끝난다. 팔 한계는 브레이크가 막는다

@@ -4,8 +4,8 @@
     ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py                     # 탁자 + 컵 둘 (0.2 kg)
     ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --cup-mass 1.0      # 무거운 컵
     ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --finger-friction 0.2   # 손가락이 미끄러우면
-    ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --soft-mimic        # 비교용: 가져온 그대로의 손가락 묶음
-    ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --shared-shape      # 비교용: 가져온 그대로의 손가락 충돌 모양
+    ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --soft-mimic        # 비교용: 가져온 그대로의 손가락 mimic 제약
+    ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --shared-shape      # 비교용: 가져온 그대로의 손가락 collision
     ~/isaacsim/python.sh 43_pl2m_pick/pl2m_pick.py --gui               # 창으로
 
 받는 토픽이 하나 더 있습니다.
@@ -21,14 +21,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 PAYLOAD_GRAPH = "/Graphs/ros2_payload"
-TIP_OFFSET = 0.0835                              # 손(hand) 링크에서 손끝(tcp)까지, 손의 z 방향 [m] (URDF 의 값)
+TIP_OFFSET = 0.0835                              # 손(hand) 링크에서 end effector(tcp)까지, 손의 z 방향 [m] (URDF 의 값)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cup-mass", type=float, default=None, help="컵의 무게 [kg] (기본 0.2)")
     parser.add_argument("--finger-friction", type=float, default=None, help="손가락의 마찰 (기본은 컵과 같은 1.2)")
-    parser.add_argument("--soft-mimic", action="store_true", help="둘째 손가락의 묶음을 가져온 그대로(무른 용수철) 둔다 (비교용)")
-    parser.add_argument("--shared-shape", action="store_true", help="손가락의 충돌 모양을 가져온 그대로(함께 씀) 둔다 (비교용)")
+    parser.add_argument("--soft-mimic", action="store_true", help="둘째 손가락의 mimic 제약을 가져온 그대로(무른 용수철) 둔다 (비교용)")
+    parser.add_argument("--shared-shape", action="store_true", help="손가락의 collision 을 가져온 그대로(함께 씀) 둔다 (비교용)")
     parser.add_argument("--iterations", type=int, nargs=2, metavar=("POSITION", "VELOCITY"), help="로봇과 컵의 솔버 반복 횟수 (가져온 로봇의 값은 32 · 1)")
     parser.add_argument("--compensate", choices=["both", "left", "none"], default="both", help="중력 보상을 넣을 팔")
     parser.add_argument("--gui", action="store_true", help="창을 띄운다")
@@ -77,9 +77,9 @@ def friction_material(stage, name, value):
 
 
 def set_finger_friction(stage, value, own_shape=True):
-    """손가락의 충돌 모양에 마찰 재질을 묶는다. own_shape: 함께 쓰는 모양(인스턴스)을 풀어 손가락마다 따로 갖게 한다.
+    """손가락의 collision 에 마찰 재질을 묶는다. own_shape: 함께 쓰는 모양(인스턴스)을 풀어 손가락마다 따로 갖게 한다.
 
-    가져온 그대로는 손가락 넷이 충돌 모양을 함께 쓴다. 그 상태에서는 오른손의 한쪽 손가락이 컵과 충돌하지 않았다.
+    가져온 그대로는 손가락 넷이 collision 을 함께 쓴다. 그 상태에서는 오른손의 한쪽 손가락이 컵과 충돌하지 않았다.
     """
     material = friction_material(stage, "finger", value)
     for link in FINGERS:
@@ -92,7 +92,7 @@ def set_finger_friction(stage, value, own_shape=True):
 def stiffen_mimic(stage):
     """둘째 손가락을 첫째 손가락에 단단히 묶는다.
 
-    가져온 그대로는 묶음이 용수철(고유 진동수 25, 감쇠비 0.005)이라, 컵을 쥐면 둘째 손가락이 밀려 벌어진다.
+    가져온 그대로는 mimic 제약이 용수철(고유 진동수 25, 감쇠비 0.005)이라, 컵을 쥐면 둘째 손가락이 밀려 벌어진다.
     고유 진동수를 0 으로 두면 용수철이 아니라 단단한 구속이 된다.
     """
     for side in ("left", "right"):
@@ -133,9 +133,9 @@ def add_payload_subscriber():
 
 
 class PayloadCompensation(GravityCompensation):
-    """강의 40 의 중력 보상 + 손에 든 물체의 무게. 물체를 손끝에 있는 점 질량으로 보고, 강의 40 의 수식을 그대로 쓴다.
+    """강의 40 의 중력 보상 + 손에 든 물체의 무게. 물체를 end effector 에 있는 점 질량으로 보고, 강의 40 의 수식을 그대로 쓴다.
 
-        τ_j = m · g · ( a_j · ( (c − p_j) × ẑ ) )      m 물체의 질량, c 손끝의 위치, a_j · p_j 관절의 축과 축 위의 한 점
+        τ_j = m · g · ( a_j · ( (c − p_j) × ẑ ) )      m 물체의 질량, c end effector 의 위치, a_j · p_j 관절의 축과 축 위의 한 점
     """
 
     def __init__(self, stage, joints=ARM_JOINTS):
@@ -204,7 +204,7 @@ def cup_states(stage):
 
 
 def hand_heights(stage):
-    """두 손끝의 높이 [m]."""
+    """두 end effector 의 높이 [m]."""
     return {side: UsdGeom.Xformable(stage.GetPrimAtPath(f"{ROBOT}/openarm_{side}_hand")).ComputeLocalToWorldTransform(0)
             .Transform(Gf.Vec3d(0, 0, TIP_OFFSET))[2] for side in ("left", "right")}
 
@@ -221,7 +221,7 @@ if __name__ == "__main__":
     add_ros2()
     add_payload_subscriber()
     add_table_and_cups(stage, args.cup_mass if args.cup_mass is not None else CUP_MASS)
-    if args.iterations:                                   # 로봇(관절체)과 컵 둘 다에 준다
+    if args.iterations:                                   # 로봇(articulation)과 컵 둘 다에 준다
         robot_solver = PhysxSchema.PhysxArticulationAPI.Apply(stage.GetPrimAtPath(ROOT))
         robot_solver.CreateSolverPositionIterationCountAttr(args.iterations[0])
         robot_solver.CreateSolverVelocityIterationCountAttr(args.iterations[1])
@@ -257,7 +257,7 @@ if __name__ == "__main__":
                       f"   손가락이 누르는 힘 {press[0]:.1f} · {press[1]:.1f} N, 마찰로 받치는 힘 {lift[0]:.1f} · {lift[1]:.1f} N", flush=True)
     print("끝날 때: " + ",  ".join(f"{name} 높이 {height:.3f} m · 기울기 {tilt:.0f}° · 옆으로 {moved * 100:.1f} cm"
                                  for name, (height, tilt, moved) in cup_states(stage).items()), flush=True)
-    print("        손끝의 높이 " + ",  ".join(f"{'왼손' if side == 'left' else '오른손'} {height:.4f} m" for side, height in hand_heights(stage).items()), flush=True)
+    print("        end effector 의 높이 " + ",  ".join(f"{'왼손' if side == 'left' else '오른손'} {height:.4f} m" for side, height in hand_heights(stage).items()), flush=True)
     interpolator.stop()
     compensation.stop()
     sim.stop()

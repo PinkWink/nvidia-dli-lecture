@@ -27,7 +27,7 @@ BODY = ROBOT + "/base_link"
 JOINTS = ROBOT + "/joints"
 # Differential Controller 는 바퀴 속도를 [왼쪽, 오른쪽] 순서로 냅니다. 관절 이름도 같은 순서로 적습니다.
 WHEEL_JOINTS = ["l_wheel_joint", "r_wheel_joint"]
-WHEEL_RADIUS = 0.028          # pinky.urdf 의 바퀴 충돌 모양: <sphere radius="0.028">
+WHEEL_RADIUS = 0.028          # pinky.urdf 의 바퀴 collision: <sphere radius="0.028">
 WHEEL_DISTANCE = 0.0961       # 좌우 바퀴가 바닥에 닿는 점 사이 거리 (공식 Gazebo 설정의 wheel_separation)
 MAX_LINEAR = 0.2              # 이 강의에서 쓰는 속도 제한 [m/s]
 MAX_ANGULAR = 2.0             # [rad/s]

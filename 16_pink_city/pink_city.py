@@ -12,7 +12,7 @@
     블록       0.65 × 0.65 네 개: 핑크랩 본사 · 핑크 아카데미와 상가 · 공원 · 아파트
     로고       벽 간판 4개 + 본사 · 핑크 아카데미 옥상 간판 (그림은 공식 저장소 https://github.com/pinklab-art/pinky_pro 의 pinklab_logo.png)
 
-도로 · 횡단보도 · 보도는 바닥에 입힌 그림 한 장이고, 벽 · 건물 · 나무에는 충돌체가 있어 라이다에 잡힙니다.
+도로 · 횡단보도 · 보도는 바닥에 입힌 그림 한 장이고, 벽 · 건물 · 나무에는 collider 가 있어 라이다에 잡힙니다.
 """
 import argparse
 import os
@@ -46,7 +46,7 @@ COLOR_WHITE = (245, 245, 245)
 COLOR_YELLOW = (250, 204, 60)
 COLOR_GREEN = (126, 190, 132)
 
-# 정답 지도(강의 19)에 쓰는 종류 번호
+# label 마스크(강의 19)에 쓰는 class 번호
 LABEL_OTHER, LABEL_SIDEWALK, LABEL_ROAD, LABEL_LANE, LABEL_CROSSWALK = 0, 1, 2, 3, 4
 LABEL_NAMES = ["그 밖 (건물 · 벽 · 하늘)", "보도 · 공원", "도로", "중앙선", "횡단보도 · 정지선"]
 
@@ -72,11 +72,11 @@ def _logo():
 def make_floor(path, labels=False):
     """바닥 그림: 보도 · 도로 · 차선 · 횡단보도 · 공원 잔디 · 광장 글씨. 그림의 위쪽이 +Y, 오른쪽이 +X 입니다.
 
-    labels=True 면 같은 모양을 색 대신 "종류 번호" 로 그린 정답 지도를 만든다 (강의 19 의 학습 데이터용).
+    labels=True 면 같은 모양을 색 대신 "class 번호" 로 그린 label 마스크 를 만든다 (강의 19 의 학습 데이터용).
     """
     from PIL import Image, ImageDraw
     n = int(SIZE * PX_PER_M)
-    if labels:        # 색 이름은 그대로 두고 값만 종류 번호로 바꾼다
+    if labels:        # 색 이름은 그대로 두고 값만 class 번호로 바꾼다
         SIDEWALK = TILE = GREEN = POND = LABEL_SIDEWALK
         ASPHALT, YELLOW, WHITE = LABEL_ROAD, LABEL_LANE, LABEL_CROSSWALK
     else:
@@ -306,7 +306,7 @@ def _mesh(stage, kind, path):
 
 
 def add_shape(stage, kind, path, center, size, look, yaw=0.0, solid=True):
-    """상자(Cube) · 기둥(Cylinder) · 뿔(Cone) · 공(Sphere). size 는 실제 크기 (m), solid 면 충돌체를 붙인다."""
+    """상자(Cube) · 기둥(Cylinder) · 뿔(Cone) · 공(Sphere). size 는 실제 크기 (m), solid 면 collider 를 붙인다."""
     prim, base = _mesh(stage, kind, path)
     set_pose(prim, translate=center, rotate_xyz=(0.0, 0.0, yaw), scale=[s / b for s, b in zip(size, base)])
     UsdShade.MaterialBindingAPI.Apply(prim).Bind(look)

@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "47_pl2m_vision"))
 from cup_detector import matrix_from                    # 강의 47: /tf 의 변환 → 4 × 4 행렬
-from locate import cup_center                           # 강의 47: 상자 + 깊이 → 로봇 기준의 자리
+from locate import cup_center                           # 강의 47: bounding box + 깊이 → 로봇 기준의 자리
 
 CUPS = {"cup_pink": "a pink cup", "cup_blue": "a blue cup", "cup_yellow": "a yellow cup"}       # 컵의 이름 → 찾을 때 적는 말
 QUESTIONS = ["How many cups are on the pink table? Answer with a number.",
@@ -72,7 +72,7 @@ class HeadCamera(Node):
             self.cups[item.child_frame_id] = (item.transform.translation.x, item.transform.translation.y, item.transform.translation.z)
 
     def frame(self):
-        """새로 찍은 한 쌍과 카메라가 달린 자리: (색, 깊이, 렌즈 값, base_from_camera)."""
+        """새로 찍은 한 쌍과 카메라가 달린 자리: (색, 깊이, camera intrinsics, base_from_camera)."""
         self.pairs.clear()
         while not self.pairs or self.matrix is None or not self.tf.can_transform("base_footprint", "head_camera_optical_frame", Time()):
             rclpy.spin_once(self, timeout_sec=0.2)
@@ -109,14 +109,14 @@ def main():
         print(f"\n[이름으로 찾기] 올리는 데 {find.loaded:.1f}초, 한 장에 {find.took * 1000:.0f} ms.  찾은 것 {len(found)}개", flush=True)
         shown["found"] = found
         for words, score, (x1, y1, x2, y2) in found if args.find else []:
-            print(f"  {words:<22} 점수 {score:.2f}  상자 ({x1:.0f}, {y1:.0f}) ~ ({x2:.0f}, {y2:.0f})", flush=True)
+            print(f"  {words:<22} 점수 {score:.2f}  bounding box ({x1:.0f}, {y1:.0f}) ~ ({x2:.0f}, {y2:.0f})", flush=True)
         for name, words in ({} if args.find else CUPS).items():
             best = next((row for row in found if row[0] == words), None)
             if best is None:
                 print(f"  {words:<14} 찾지 못함", flush=True)
                 continue
             place, actual = cup_center(best[2], depth, matrix, base_from_camera), camera.truth(name)
-            text = f"  {words:<14} 점수 {best[1]:.2f}  상자 ({best[2][0]:.0f}, {best[2][1]:.0f}) ~ ({best[2][2]:.0f}, {best[2][3]:.0f})"
+            text = f"  {words:<14} 점수 {best[1]:.2f}  bounding box ({best[2][0]:.0f}, {best[2][1]:.0f}) ~ ({best[2][2]:.0f}, {best[2][3]:.0f})"
             if place is not None:
                 text += f"  →  로봇 기준 앞 {place[0]:.3f} · 왼쪽 {place[1]:+.3f} m"
                 if actual is not None:
@@ -157,7 +157,7 @@ def main():
 
 
 def save_picture(shown, path):
-    """색 영상 + 찾은 상자, 무엇인지(마스크), 깊이 영상, 어림한 거리를 한 장에."""
+    """색 영상 + 찾은 bounding box, 무엇인지(마스크), 깊이 영상, 어림한 거리를 한 장에."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

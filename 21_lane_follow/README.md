@@ -45,9 +45,9 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py
 
 ```text
 [INFO] [lane_follow]: 모델 road_seg.onnx, 속도 0.15 m/s, 게인 1.6. /camera/image_raw 를 기다립니다.
-[INFO] [lane_follow]: 차선 추종: 영상 42 장/초, 치우침 -0.04
-[INFO] [lane_follow]: 차선 추종: 영상 42 장/초, 치우침 +0.04
-[INFO] [lane_follow]: 차선 추종: 영상 41 장/초, 치우침 -0.07
+[INFO] [lane_follow]: 차선 추종: 영상 42 장/초, error -0.04
+[INFO] [lane_follow]: 차선 추종: 영상 42 장/초, error +0.04
+[INFO] [lane_follow]: 차선 추종: 영상 41 장/초, error -0.07
 ```
 
 - `Ctrl` + `C` 로 끝내면 노드가 정지 명령을 보내고 끝나서 로봇이 섬.
@@ -118,7 +118,7 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py --ros-args -p speed:=
 - 읽는 파일: `21_lane_follow/lane_follow.py`.
 - 코드 왼쪽의 숫자는 그 파일의 줄 번호임. 영상의 화면과 같음. 줄이 건너뛰는 곳은 `⋮` 로 표시했음.
 
-### `segment()` 영상 한 장 → 종류 번호 그림
+### `segment()` 영상 한 장 → class 번호 그림
 
 - `21_lane_follow/lane_follow.py` 32 · 39 ~ 44번 줄
 
@@ -126,26 +126,26 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py --ros-args -p speed:=
 32  WIDTH, HEIGHT, MEAN, STD = 320, 180, 0.5, 0.25            # 강의 20 의 train.py 와 같은 값
     ⋮
 39  def segment(net, rgb):
-40      """RGB 영상 한 장 → 종류 번호 그림 (180 × 320)."""
+40      """RGB 영상 한 장 → class 번호 그림 (180 × 320)."""
 41      small = cv2.resize(rgb, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA)
 42      x = ((small.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1)[None]
 43      net.setInput(x)
 44      return net.forward()[0].argmax(0).astype(np.uint8)
 ```
 
-- ① `segment()` — 카메라 영상 한 장을 받아, 픽셀마다 **종류 번호** 를 돌려줌
+- ① `segment()` — 카메라 영상 한 장을 받아, 픽셀마다 **class 번호** 를 돌려줌
 - 41번 줄: 영상을 `320 × 180` 으로 줄임 — 모델을 학습할 때와 같은 크기
     - `WIDTH, HEIGHT = 320, 180` 강의 20 의 train.py 와 같은 값
 - 32 · 42번 줄: 값을 0 ~ 1 로 바꾼 뒤 **0.5 를 빼고 0.25 로 나눔** — 학습할 때와 **똑같이**
     - transpose · [None] 은 모델이 받는 모양 (1, 3, 180, 320) 으로 바꾸는 것
     - `MEAN, STD = 0.5, 0.25` 이것도 train.py 와 같은 값
-- 43 ~ 44번 줄: 모델에 넣으면 픽셀마다 종류 5개의 점수가 나옴 → 가장 높은 것을 고름 (`argmax`)
+- 43 ~ 44번 줄: 모델에 넣으면 픽셀마다 class 5개의 점수가 나옴 → 가장 높은 것을 고름 (`argmax`)
     - `0` 그 밖 `1` 보도 · 공원 `2` 도로 `3` 중앙선 `4` 횡단보도 · 정지선
 - 32 · 42번 줄: **주의** — 정규화가 학습 때와 다르면 **오류 없이** 결과만 틀려짐
     - MEAN · STD · 영상 크기는 반드시 train.py 와 같게
     - 도로의 많은 부분이 보도(분홍)로 나옴. 오류 메시지는 없음 → 찾기 어려움
 
-### `lane_target()` 종류 번호 그림 → 목표 열
+### `lane_target()` class 번호 그림 → 목표 열
 
 - `21_lane_follow/lane_follow.py` 47 · 49 ~ 62번 줄
 
@@ -168,13 +168,13 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py --ros-args -p speed:=
 62          return (lane_x + right_x) / 2.0, lane_x, right_x
 ```
 
-- ② `lane_target()` — 종류 번호 그림에서 **오른쪽 차로의 가운데** 가 몇 번째 열인지 찾음
+- ② `lane_target()` — class 번호 그림에서 **오른쪽 차로의 가운데** 가 몇 번째 열인지 찾음
 - 49번 줄: 그림 전체가 아니라 **띠** 하나만 봄 — 행 105 ~ 135, 로봇 앞 약 0.2 ~ 0.3 m
     - `ROWS = (105, 135)` 180 행 가운데 30 행만 씀
-- 50 ~ 56번 줄: 띠에서 **차가 다니는 곳** (종류 2 이상)을 고름 — 거의 없으면 `None` (못 찾음)
+- 50 ~ 56번 줄: 띠에서 **차가 다니는 곳** (class 2 이상)을 고름 — 거의 없으면 `None` (못 찾음)
     - 열마다, 띠의 40 % 이상이 도로면 '도로인 열' 로 봄
     - `None` 을 돌려주면 부른 쪽(on_image)이 따로 처리함
-- 57 ~ 59번 줄: **중앙선** (종류 3) 픽셀이 12개 이상 보이면 — 그 픽셀들의 **열 번호 평균** 이 중앙선 위치
+- 57 ~ 59번 줄: **중앙선** (class 3) 픽셀이 12개 이상 보이면 — 그 픽셀들의 **열 번호 평균** 이 중앙선 위치
     - 띠 안의 중앙선 픽셀 **54개** `lane_x = 46.5`
 - 60 ~ 61번 줄: 중앙선 **오른쪽** 의 도로인 열 가운데 가장 오른쪽 = **도로의 오른쪽 끝**
     - 단, 중앙선에서 차로 폭(190) + 10 보다 멀리는 잡지 않음
@@ -226,16 +226,16 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py --ros-args -p speed:=
 ```
 
 - 95 ~ 96번 줄: ③ `on_image()` — 영상이 한 장 올 때마다 불림. ① 알아보고 → ② 목표를 찾은 다음
-- 97 ~ 99번 줄: 목표가 화면 가운데(열 160)에서 얼마나 벗어났는지 = **치우침**
+- 97 ~ 99번 줄: 목표가 화면 가운데(열 160)에서 얼마나 벗어났는지 = **error**
     - -1 (왼쪽 끝) ~ 0 (가운데) ~ +1 (오른쪽 끝)
     - (133.2 - 160) / 160 = `-0.17` (왼쪽으로 조금)
-- 104번 줄: 회전 속도 = **- gain × 치우침** (최대 ±1.5 rad/s)
+- 104번 줄: 회전 속도 = **- gain × error** (최대 ±1.5 rad/s)
     - **부호 주의** — ROS 에서 + 는 **왼쪽** 회전. 목표가 오른쪽(+)이면 - 로 돌아야 함
     - - 1.6 × (-0.17) = `+0.27 rad/s` + 이므로 **왼쪽** 으로 돎
-- 105번 줄: 직진 속도 = speed × (1 - |치우침|) — **많이 틀수록 천천히**
+- 105번 줄: 직진 속도 = speed × (1 - |error|) — **많이 틀수록 천천히**
     - 아무리 많이 틀어도 35 % 는 유지 (0.35)
     - 0.15 × (1 - 0.17) = `0.12 m/s`
-- 100 ~ 103번 줄: 목표를 못 찾으면(None) — **30장** 까지는 마지막 치우침대로 계속 감
+- 100 ~ 103번 줄: 목표를 못 찾으면(None) — **30장** 까지는 마지막 error 대로 계속 감
     - 그보다 오래 못 찾으면 속도를 채우지 않음 → 0 → **정지**
     - 강의 21 에서 1초에 30 ~ 36장 → 30장 = 약 **1초**
 - 106번 줄: 이렇게 만든 속도 명령을 **영상 한 장마다** 한 번씩 `/cmd_vel` 로 보냄
@@ -279,6 +279,6 @@ python3 ~/nvidia-dli-lecture/21_lane_follow/lane_follow.py --ros-args -p speed:=
 |---|---|---|
 | ① segment() | 줄이고 → 정규화 → 모델 → argmax | 정규화 · 크기는 학습 때(train.py)와 같게 |
 | ② lane_target() | 띠에서 중앙선과 도로 끝 → 그 가운데 | ROWS · LANE_WIDTH 는 이 카메라에 맞춘 값 |
-| ③ on_image() | 치우침 → 회전 속도 · 직진 속도 → /cmd_vel | 부호: + 는 왼쪽 회전.  놓쳐도 30장은 계속 |
+| ③ on_image() | error → 회전 속도 · 직진 속도 → /cmd_vel | 부호: + 는 왼쪽 회전.  놓쳐도 30장은 계속 |
 | 끝낼 때 | Ctrl + C 를 직접 받아 stop() 을 부름 | 정지 명령을 보내고 끝냄 |
 | 한계 | 보이는 차로만 따라감 | 어느 길로 갈지는 코드에 없음 → 강의 22 |

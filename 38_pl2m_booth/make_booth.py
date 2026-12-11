@@ -17,7 +17,7 @@
     body                               Xform
     material rgba / texture            OmniPBR 재질 (색 / 그림)
     camera                             Camera
-    group 0 (라이다 · 카메라에 보이는 것)   충돌체(Collider)
+    group 0 (라이다 · 카메라에 보이는 것)   collider
 """
 import argparse
 import math
@@ -254,7 +254,7 @@ def add_geom(stage, parent, geom, looks, meshes):
         return None
     if geom.get("material") in looks:
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(looks[geom.get("material")])
-    if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 · 카메라에 보이는 것 → 충돌체
+    if geom.get("group") == "0" and kind not in ("plane", "mesh"):      # 라이다 · 카메라에 보이는 것 → collider
         UsdPhysics.CollisionAPI.Apply(prim)
     return prim
 
@@ -306,7 +306,7 @@ def add_booth(stage, mjcf):
         camera.CreateClippingRangeAttr(Gf.Vec2f(0.05, 200.0))
     colliders = sum(1 for prim in stage.Traverse() if prim.HasAPI(UsdPhysics.CollisionAPI) and str(prim.GetPath()).startswith(BOOTH))
     print(f"옮긴 도형: " + ", ".join(f"{kind} {n}" for kind, n in count.most_common()), flush=True)
-    print(f"재질 {len(looks)}개, 카메라 {len(cameras)}개, 충돌체 {colliders}개", flush=True)
+    print(f"재질 {len(looks)}개, 카메라 {len(cameras)}개, collider {colliders}개", flush=True)
     return cameras
 
 

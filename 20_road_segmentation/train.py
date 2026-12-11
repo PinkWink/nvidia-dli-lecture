@@ -10,7 +10,7 @@
     road_seg.pt         가장 잘 맞힌 시점의 모델 (PyTorch)
     road_seg.onnx       같은 모델을 다른 프로그램에서 쓰는 형식 (다음 강의의 ROS 2 노드가 읽는다)
     history.csv · training.png      에포크마다의 손실 · 정확도
-    predictions.png     검증 영상 6장: 영상 | 정답 | 모델의 답
+    predictions.png     검증 영상 6장: 영상 | label | 모델의 답
 """
 import argparse
 import csv
@@ -25,7 +25,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
-NAMES = ["그 밖", "보도 · 공원", "도로", "중앙선", "횡단보도 · 정지선"]            # 종류 번호 0 ~ 4 (강의 19)
+NAMES = ["그 밖", "보도 · 공원", "도로", "중앙선", "횡단보도 · 정지선"]            # class 번호 0 ~ 4 (강의 19)
 PALETTE = np.array([(40, 40, 48), (232, 150, 190), (90, 96, 110), (250, 204, 60), (255, 255, 255)], dtype=np.uint8)
 WIDTH, HEIGHT = 320, 180              # 모델에 넣는 크기 (원본 640 × 360 의 절반). 작을수록 빠르다
 MEAN, STD = 0.5, 0.25                 # 입력 정규화: (픽셀 / 255 − MEAN) / STD
@@ -33,7 +33,7 @@ MEAN, STD = 0.5, 0.25                 # 입력 정규화: (픽셀 / 255 − MEAN
 
 # ---------------------------------------------------------------- 데이터
 def load_split(data, name):
-    """목록 파일(train.txt · val.txt)의 영상과 정답을 한꺼번에 읽어 텐서로 돌려준다 (400장이면 메모리에 다 들어간다)."""
+    """목록 파일(train.txt · val.txt)의 영상과 label 을 한꺼번에 읽어 텐서로 돌려준다 (400장이면 메모리에 다 들어간다)."""
     with open(os.path.join(data, name + ".txt")) as f:
         ids = f.read().split()
     images = np.stack([np.asarray(Image.open(os.path.join(data, "images", i + ".png")).convert("RGB").resize((WIDTH, HEIGHT), Image.BILINEAR)) for i in ids])
@@ -67,7 +67,7 @@ def block(cin, cout):
 
 
 class RoadNet(nn.Module):
-    """영상을 줄여 가며 특징을 뽑고(encoder), 다시 키워 가며 픽셀마다 종류를 정한다(decoder). 줄이기 전의 특징을 건너 붙인다."""
+    """영상을 줄여 가며 특징을 뽑고(encoder), 다시 키워 가며 픽셀마다 class 를 정한다(decoder). 줄이기 전의 특징을 skip connection 으로 잇는다."""
 
     def __init__(self, classes=len(NAMES), width=16):
         super().__init__()
@@ -84,12 +84,12 @@ class RoadNet(nn.Module):
         d3 = self.dec3(torch.cat([F.interpolate(e4, size=e3.shape[-2:], mode="bilinear", align_corners=False), e3], dim=1))
         d2 = self.dec2(torch.cat([F.interpolate(d3, size=e2.shape[-2:], mode="bilinear", align_corners=False), e2], dim=1))
         d1 = self.dec1(torch.cat([F.interpolate(d2, size=e1.shape[-2:], mode="bilinear", align_corners=False), e1], dim=1))
-        return self.head(d1)                                 # (N, 종류 수, H, W): 픽셀마다 종류별 점수
+        return self.head(d1)                                 # (N, class 수, H, W): 픽셀마다 class 별 점수
 
 
 # ---------------------------------------------------------------- 평가
 def evaluate(model, images, masks, weight, batch=40):
-    """검증 데이터의 손실과 종류별 IoU. IoU = (정답과 모델의 답이 겹치는 넓이) ÷ (둘을 합친 넓이)."""
+    """검증 데이터의 손실과 class 별 IoU. IoU = (label 과 모델의 답이 겹치는 넓이) ÷ (둘을 합친 넓이)."""
     model.eval()
     inter, union, loss_sum = torch.zeros(len(NAMES)), torch.zeros(len(NAMES)), 0.0
     predictions = []
@@ -149,7 +149,7 @@ if __name__ == "__main__":
 
     train_x, train_y = [t.to(device) for t in load_split(args.data, "train")]
     val_x, val_y = [t.to(device) for t in load_split(args.data, "val")]
-    # 픽셀이 적은 종류(중앙선 · 횡단보도)를 놓치지 않도록, 적을수록 큰 가중치를 준다
+    # 픽셀이 적은 class(중앙선 · 횡단보도)를 놓치지 않도록, 적을수록 큰 가중치를 준다
     share = torch.bincount(train_y.flatten(), minlength=len(NAMES)).float() / train_y.numel()
     weight = (1.0 / share.clamp(min=1e-4)).sqrt()
     weight = (weight / weight.mean()).to(device)
@@ -157,10 +157,10 @@ if __name__ == "__main__":
     parameters = sum(p.numel() for p in model.parameters())
     print(f"장치 {device} ({torch.cuda.get_device_name(0) if device == 'cuda' else 'CPU'}), PyTorch {torch.__version__}", flush=True)
     print(f"학습 {len(train_x)}장 · 검증 {len(val_x)}장, 입력 {WIDTH} × {HEIGHT}, 모델 파라미터 {parameters:,}개", flush=True)
-    print("종류별 픽셀 비율 → 가중치: " + ", ".join(f"{n} {s * 100:.1f}% → {w:.2f}" for n, s, w in zip(NAMES, share.tolist(), weight.tolist())), flush=True)
+    print("class 별 픽셀 비율 → 가중치: " + ", ".join(f"{n} {s * 100:.1f}% → {w:.2f}" for n, s, w in zip(NAMES, share.tolist(), weight.tolist())), flush=True)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
-    steps = args.epochs * -(-len(train_x) // args.batch)                 # 전체 학습 걸음 수
+    steps = args.epochs * -(-len(train_x) // args.batch)                 # 전체 학습 step 수
     scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=args.lr, total_steps=steps)
     history, best, start = [], -1.0, time.time()
     print(f"{'에포크':>5} {'학습 손실':>9} {'검증 손실':>9} {'평균 IoU':>8}   " + "  ".join(f"{n}" for n in NAMES), flush=True)
@@ -195,13 +195,13 @@ if __name__ == "__main__":
         writer.writerows(history)
     save_curves(os.path.join(out, "training.png"), history)
 
-    # 가장 좋았던 모델을 다시 읽어 ONNX 로 내보낸다: 입력 (1, 3, 180, 320) 정규화된 RGB → 출력 (1, 5, 180, 320) 종류별 점수
+    # 가장 좋았던 모델을 다시 읽어 ONNX 로 내보낸다: 입력 (1, 3, 180, 320) 정규화된 RGB → 출력 (1, 5, 180, 320) class 별 점수
     model.load_state_dict(torch.load(os.path.join(out, "road_seg.pt"), map_location=device)["model"])
     model.eval()
     onnx_path = os.path.join(out, "road_seg.onnx")
     torch.onnx.export(model, torch.zeros(1, 3, HEIGHT, WIDTH, device=device), onnx_path, input_names=["image"], output_names=["scores"], opset_version=13)
     _, iou, _ = evaluate(model, val_x, val_y, weight)
-    print("저장한 모델의 종류별 IoU (검증):", flush=True)
+    print("저장한 모델의 class 별 IoU (검증):", flush=True)
     for name, v in zip(NAMES, iou):
         print(f"  {name:<12} {v:.3f}", flush=True)
     print(f"저장: {out}/road_seg.pt, road_seg.onnx ({os.path.getsize(onnx_path) / 1e6:.1f} MB), training.png, predictions.png", flush=True)

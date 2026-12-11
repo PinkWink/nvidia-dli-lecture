@@ -5,7 +5,7 @@
 
 만드는 것 (work/mobilitygen/)
     pinky.usda              로봇만 든 파일. 강의 11 의 가져오기 + 강의 12 의 카메라
-    map/map.png · map.yaml  핑크시티의 점유 지도 (ROS 형식). 로봇의 키(2 ~ 15 cm) 높이에 있는 충돌체를 위에서 본 것
+    map/map.png · map.yaml  핑크시티의 점유 지도 (ROS 형식). 로봇의 키(2 ~ 15 cm) 높이에 있는 collider 를 위에서 본 것
 """
 import os
 import sys
@@ -15,7 +15,7 @@ REPO = os.path.abspath(os.path.join(HERE, ".."))
 WORK = os.path.join(REPO, "work", "mobilitygen")
 CITY = os.path.join(WORK, "pink_city.usd")
 CELL, EDGE = 0.02, 1.6                                           # 지도의 한 칸 [m], 도시의 가운데에서 지도의 끝까지 [m]
-Z_RANGE = (0.02, 0.15)                                           # 이 높이에 걸친 충돌체가 장애물이다 [m]
+Z_RANGE = (0.02, 0.15)                                           # 이 높이에 걸친 collider 가 장애물이다 [m]
 
 from isaacsim import SimulationApp
 app = SimulationApp({"headless": True})
@@ -46,9 +46,9 @@ save_stage(stage, os.path.join(WORK, "pinky_stage.usd"))
 with open(os.path.join(WORK, "pinky.usda"), "w") as file:        # 장면 파일에서 로봇(/World/pinky)만 참조하는 작은 파일 (강의 50)
     file.write('#usda 1.0\n(\n    defaultPrim = "pinky"\n    metersPerUnit = 1\n    upAxis = "Z"\n)\n\n'
                f'def Xform "pinky" (\n    prepend references = @./pinky_stage.usd@<{ROBOT}>\n)\n{{\n}}\n')
-print(f"로봇: {os.path.join(WORK, 'pinky.usda')}  (관절 로봇의 뿌리: {roots})", flush=True)
+print(f"로봇: {os.path.join(WORK, 'pinky.usda')}  (관절 로봇의 root: {roots})", flush=True)
 
-# 2. 점유 지도: 도시의 충돌체를 위에서 본 것
+# 2. 점유 지도: 도시의 collider 를 위에서 본 것
 context = omni.usd.get_context()
 context.open_stage(CITY)
 while context.get_stage_loading_status()[2] > 0:
@@ -72,5 +72,5 @@ for prim in stage.Traverse():
 Image.fromarray(grid).save(os.path.join(WORK, "map", "map.png"))
 with open(os.path.join(WORK, "map", "map.yaml"), "w") as file:
     file.write(f"image: map.png\nresolution: {CELL}\norigin: [{-EDGE}, {-EDGE}, 0.0]\nnegate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.196\n")
-print(f"지도: {os.path.join(WORK, 'map', 'map.yaml')}  ({cells} × {cells} 칸, 한 칸 {CELL * 100:.0f} cm, 장애물로 친 충돌체 {count}개, 막힌 칸 {(grid == 0).mean() * 100:.0f} %)", flush=True)
+print(f"지도: {os.path.join(WORK, 'map', 'map.yaml')}  ({cells} × {cells} 칸, 한 칸 {CELL * 100:.0f} cm, 장애물로 친 collider {count}개, 막힌 칸 {(grid == 0).mean() * 100:.0f} %)", flush=True)
 app.close()

@@ -18,7 +18,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("datasets", nargs="+", help="make_dataset.py 가 만든 폴더 (여러 개 가능)")
 parser.add_argument("--out", default="work/palletjack_yolo", help="저장할 폴더")
 parser.add_argument("--val", type=float, default=0.1, help="검증용으로 떼어 둘 비율")
-parser.add_argument("--min-pixels", type=int, default=8, help="가로나 세로가 이보다 작은 상자는 버린다")
+parser.add_argument("--min-pixels", type=int, default=8, help="가로나 세로가 이보다 작은 bounding box 는 버린다")
 args = parser.parse_args()
 
 out = Path(args.out).expanduser().resolve()        # YOLO 는 상대 경로를 자기 폴더 기준으로 읽으므로 절대 경로로
@@ -57,5 +57,5 @@ for index, (tag, image, label) in enumerate(items):
         link.symlink_to(image)
 
 (out / "data.yaml").write_text(f"path: {out}\ntrain: images/train\nval: images/val\nnames:\n  0: palletjack\n")
-print(f"영상 {len(items)}장 (학습 {len(items) - val_count}, 검증 {val_count}), 팔레트잭 상자 {boxes}개, 팔레트잭이 없는 영상 {empty}장")
+print(f"영상 {len(items)}장 (학습 {len(items) - val_count}, 검증 {val_count}), 팔레트잭 bounding box {boxes}개, 팔레트잭이 없는 영상 {empty}장")
 print(f"저장: {out / 'data.yaml'}")

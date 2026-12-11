@@ -175,7 +175,7 @@ ros2 topic pub -r 10 /pinky2/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}
 | RViz2 | 로봇마다 창 하나 | 18 |
 
 - 전부 같은 네임스페이스(`pinky1`, `pinky2`)로 띄움. 지도 파일은 둘이 같은 것을 씀.
-- 실행 파일 하나(`35_two_pinkys/two_pinky_nav2.launch.py`)가 이 표를 두 번 반복하고, 끝으로 `start_nav2.py` 를 실행함.
+- launch 파일 하나(`35_two_pinkys/two_pinky_nav2.launch.py`)가 이 표를 두 번 반복하고, 끝으로 `start_nav2.py` 를 실행함.
 
 ### 설정은 강의 18 것을 그대로, 세 가지만 바꿈
 
@@ -187,7 +187,7 @@ text = text.replace("initial_pose: [0, 0, 0]",
 text = f"{name}:\n" + "".join("  " + line for line in text.splitlines(keepends=True))
 ```
 
-- **라이다 토픽**: 비용 지도가 `/pinky1/scan` 을 읽게 함.
+- **라이다 토픽**: costmap 이 `/pinky1/scan` 을 읽게 함.
 - **처음 위치**: AMCL 에게 로봇이 지도의 어디에서 시작하는지 알려 줌.
 - **맨 위에 로봇 이름 한 겹**: `amcl:` 은 `/amcl` 의 설정임. `/pinky1/amcl` 은 `pinky1:` 아래의 `amcl:` 을 읽음.
 
@@ -201,10 +201,10 @@ text = f"{name}:\n" + "".join("  " + line for line in text.splitlines(keepends=T
 - 지도는 강의 17 에서 pinky1 의 자리를 원점으로 만들었음. 그래서 pinky1 은 (0, 0) 임.
 - 바꾸는 식: 지도 (x, y) = (도시 Y + 0.5, −도시 X − 1.05), 방향은 90° 를 뺌.
 
-### Nav2 는 "준비 시작" 을 받아야 켜짐
+### Nav2 는 "lifecycle startup" 을 받아야 켜짐
 
-- Nav2 의 노드들은 뜨기만 해서는 일하지 않음. 관리자(lifecycle_manager)가 노드마다 "설정해라 → 켜라" 를 차례로 보내야 함.
-- 보통은 관리자가 뜨자마자 스스로 이것을 시작함(autostart).
+- Nav2 의 노드들은 뜨기만 해서는 일하지 않음. lifecycle manager(lifecycle_manager)가 노드마다 "설정해라 → 켜라" 를 차례로 보내야 함.
+- 보통은 lifecycle manager 가 뜨자마자 스스로 이것을 시작함(autostart).
 - 두 대를 띄운 강의 PC 에서는 이 방식이 네 번 모두 실패했음. `Failed to change state for node: …` 가 나오며 멈춤.
 
 ### 로그에서 본 것: 너무 일찍 보냄
@@ -213,8 +213,8 @@ text = f"{name}:\n" + "".join("  " + line for line in text.splitlines(keepends=T
 [map_server]: failed to send response to /pinky2/map_server/change_state (timeout): client will not receive response
 ```
 
-- 관리자는 뜬 지 0.1 ~ 1초 만에 첫 요청을 보냄. 그때는 노드들이 아직 서로를 다 찾지 못했음.
-- 위 로그는 지도 서버가 "응답을 받을 상대를 못 찾아 응답을 버렸다" 는 뜻임. 관리자는 그 응답을 계속 기다림.
+- lifecycle manager 는 뜬 지 0.1 ~ 1초 만에 첫 요청을 보냄. 그때는 노드들이 아직 서로를 다 찾지 못했음.
+- 위 로그는 지도 서버가 "응답을 받을 상대를 못 찾아 응답을 버렸다" 는 뜻임. lifecycle manager 는 그 응답을 계속 기다림.
 - 왜 이렇게 되는지 그 아래 원인까지는 확인하지 못했음.
 
 ### 해결: 받을 준비가 됐는지 확인하고 보냄
@@ -232,7 +232,7 @@ def connected(node, robot, group):
 ```
 
 - `35_two_pinkys/start_nav2.py` 의 일부임. autostart 를 끄고, 이 스크립트가 대신 시작을 보냄.
-- 서비스마다 **서버 1개(노드)와 클라이언트 1개(관리자)** 가 보이는지 셈. 둘 다 보이면 서로 연결된 것임.
+- 서비스마다 **서버 1개(노드)와 클라이언트 1개(lifecycle manager)** 가 보이는지 셈. 둘 다 보이면 서로 연결된 것임.
 - 정해 둔 시간을 기다리는 것이 아니라, 연결이 실제로 보일 때까지만 기다림.
 
 ### 보낸 뒤에도 확인함
@@ -245,12 +245,12 @@ if answer is not None and answer.success:
 call(node, manage, ManageLifecycleNodes.Request(command=RESET))    # 아니면 초기화하고 다시 (최대 3번)
 ```
 
-- 관리자의 `is_active` 서비스는 "맡은 노드가 모두 켜졌는가" 에 답함.
-- 켜지지 않았으면 초기화하고 다시 시작함. 실행 파일은 이 스크립트가 끝난 뒤에 RViz2 를 띄움.
+- lifecycle manager 의 `is_active` 서비스는 "맡은 노드가 모두 켜졌는가" 에 답함.
+- 켜지지 않았으면 초기화하고 다시 시작함. launch 파일은 이 스크립트가 끝난 뒤에 RViz2 를 띄움.
 
 ### 강의 PC 에서 잰 결과
 
-| 준비 시작을 보내는 방법 | 시험 횟수 | 두 대 모두 준비됨 | 준비까지 |
+| lifecycle startup 을 보내는 방법 | 시험 횟수 | 두 대 모두 준비됨 | 준비까지 |
 |---|---|---|---|
 | 뜨자마자 (기본 autostart) | 4 | 0 | — |
 | 정해 둔 시간(8초 · 15초) 뒤 | 10 | 10 | 31 ~ 34초 |
@@ -323,18 +323,18 @@ Goal finished with status: SUCCEEDED
 
 ### 사거리에서 스쳐 지나가는 순간
 
-- 두 로봇 모두 가장 짧은 길인 가운데 도로를 골랐음. 5초 간격 기록에서 가장 가까웠을 때 둘 사이는 약 24 cm 였음.
-- 부딪히지 않은 것은 각자의 라이다에 상대가 잡혔기 때문임. 서로 길을 조율한 것이 아님.
+- 두 로봇 모두 가장 짧은 경로인 가운데 도로를 골랐음. 5초 간격 기록에서 가장 가까웠을 때 둘 사이는 약 24 cm 였음.
+- 부딪히지 않은 것은 각자의 라이다에 상대가 잡혔기 때문임. 서로 경로를 조율한 것이 아님.
 
 ### 서로를 장애물로 봄
 
 - 가운데 그림(pinky1 의 RViz2)에서 오른쪽 위 경로가 동그란 덩어리를 돌아감. 출발할 때 그 자리에 서 있던 pinky2 임.
-- 지도에는 없는 물체이므로, pinky1 의 비용 지도는 라이다로 본 pinky2 를 "지금 생긴 장애물" 로 그림.
+- 지도에는 없는 물체이므로, pinky1 의 costmap 은 라이다로 본 pinky2 를 "지금 생긴 장애물" 로 그림.
 - 그림에서 확인한 것은 pinky1 의 창임. pinky2 쪽은 따로 확대해 보지 않았음.
 
 ### 도착
 
-## 7. 공식 실행 파일을 그대로 못 쓴 곳
+## 7. 공식 launch 파일을 그대로 못 쓴 곳
 
 ### 네임스페이스를 주면 달라지는 세 가지
 
@@ -345,9 +345,9 @@ Goal finished with status: SUCCEEDED
 | `initial_pose: [0, 0, 0]` | 이 형식은 무시되고 늘 (0, 0) 이 됨. pinky2 가 자기 위치를 틀리게 앎 | `{x, y, z, yaw}` 형식으로 |
 
 - 한 대일 때는 처음 위치가 원래 (0, 0) 이라 드러나지 않던 문제임.
-- 실행 파일과 설정 값 자체는 Pinky Pro [공식 저장소](https://github.com/pinklab-art/pinky_pro)의 것을 씀.
+- launch 파일과 설정 값 자체는 Pinky Pro [공식 저장소](https://github.com/pinklab-art/pinky_pro)의 것을 씀.
 
-### 실행 파일을 두 번 부를 때의 주의
+### launch 파일을 두 번 부를 때의 주의
 
 ```python
 ld.add_action(GroupAction([IncludeLaunchDescription(
@@ -356,7 +356,7 @@ ld.add_action(GroupAction([IncludeLaunchDescription(
 ```
 
 - `GroupAction` 으로 감싸지 않으면 앞에서 준 인자가 다음 것에 남음.
-- 처음에는 주행용 노드 목록이 위치 추정 쪽 관리자에게 넘어가, 엉뚱한 노드를 켜려다 실패했음.
+- 처음에는 주행용 노드 목록이 위치 추정 쪽 lifecycle manager 에게 넘어가, 엉뚱한 노드를 켜려다 실패했음.
 
 ## 8. 해 볼 것
 
@@ -375,7 +375,7 @@ ld.add_action(GroupAction([IncludeLaunchDescription(
 - Isaac Sim 쪽은 ROS 2 노드의 **Node Namespace** 칸, ROS 2 쪽은 노드를 띄울 때의 `namespace` 임.
 - Nav2 는 로봇마다 한 벌씩 띄움. 설정에서 로봇마다 다른 것은 라이다 토픽과 처음 위치임.
 - 노드가 많을 때는 "얼마 기다렸다 보내기" 보다 "받을 준비가 됐는지 확인하고 보내기" 가 빠르고 확실함.
-- 두 로봇은 서로를 라이다로 보고 피할 뿐, 길을 조율하지는 않음.
+- 두 로봇은 서로를 라이다로 보고 피할 뿐, 경로를 조율하지는 않음.
 
 ### 한계
 

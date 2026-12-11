@@ -15,7 +15,7 @@
 역할 나누기 (원본 MuJoCo 시뮬레이터와 같음)
     ROS 2 쪽 (MoveIt · 궤적 서버)   어디로 갈지: 관절의 목표 위치를 정해진 간격으로 보냄 (간격은 보내는 쪽 마음대로)
     시뮬레이터 쪽 (로봇)            받은 목표 사이를 자기 주기(물리 스텝)로 보간 (JointCommandInterpolator)
-                                    어떻게 버틸지: 위치 구동 + 중력 보상 토크 (강의 40 의 GravityCompensation)
+                                    어떻게 버틸지: position drive + 중력 보상 토크 (강의 40 의 GravityCompensation)
 """
 import argparse
 import collections

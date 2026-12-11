@@ -6,7 +6,7 @@
     ~/isaacsim/python.sh 37_pl2m_import/import_pl2m.py --elbow 90          # 왼팔 팔꿈치를 90° 로 굽혀 보기
     ~/isaacsim/python.sh 37_pl2m_import/import_pl2m.py --save work/pl2m/pl2m_scene.usd
 
-PL-2M 의 URDF 는 저장소 https://github.com/PinkWink/pinklab_robotworld2026 의 설계 패키지에서 만듭니다.
+PL-2M 의 URDF 는 저장소 https://github.com/PinkWink/pinklab_robotworld2026 의 description package 에서 만듭니다.
 만드는 방법은 37_pl2m_import/README.md 의 2절 (또는 bash 37_pl2m_import/prepare_pl2m.sh).
 
 GUI 의 동작과 코드
@@ -147,12 +147,12 @@ def import_pl2m(stage, urdf_path, height=START_HEIGHT, path=ROBOT):
 
 
 def drive_of(joint):
-    """관절 Prim 의 구동(Drive) 설정. 회전 관절은 angular, 직선 관절은 linear."""
+    """관절 Prim 의 drive 설정. 회전 관절은 angular, 직선 관절은 linear."""
     return UsdPhysics.DriveAPI(joint, "linear" if joint.IsA(UsdPhysics.PrismaticJoint) else "angular")
 
 
 def report_import(stage):
-    """가져온 결과: 강체 수 · 질량 · 관절 수와 움직이는 관절의 구동 값."""
+    """가져온 결과: 강체 수 · 질량 · 관절 수와 움직이는 관절의 drive 값."""
     robot = stage.GetPrimAtPath(ROBOT)
     prims = list(Usd.PrimRange(robot))
     bodies = [p for p in prims if p.HasAPI(UsdPhysics.RigidBodyAPI)]
@@ -170,7 +170,7 @@ def report_import(stage):
     for joint in moving:
         axis = joint.GetAttribute("physics:axis").Get()
         mimic = [name for name in joint.GetAppliedSchemas() if "Mimic" in name]
-        if mimic:                                  # 다른 관절을 따라 움직이는 관절: 구동(Drive)이 없다
+        if mimic:                                  # 다른 관절을 따라 움직이는 관절: drive 가 없다
             target = joint.GetRelationship(f"physxMimicJoint:rot{axis}:referenceJoint").GetTargets()
             print(f"{joint.GetName():<28} {axis:<3} {'-':>10} {'-':>9} {'-':>10}  "
                   f"{target[0].name if target else '?'} 을 따라 움직임 ({mimic[0]})", flush=True)
