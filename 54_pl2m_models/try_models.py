@@ -98,8 +98,8 @@ def main():
     rclpy.init()
     camera = HeadCamera()
     color, depth, matrix, base_from_camera = camera.frame()
-    for _ in range(10):                                           # 참값이 올 틈을 준다
-        rclpy.spin_once(camera, timeout_sec=0.1)
+    for _ in range(100):                                          # 참값이 올 틈을 준다 (다 왔으면 기다리지 않는다 · 길어도 10초쯤)
+        rclpy.spin_once(camera, timeout_sec=0.0 if camera.robot is not None and camera.cups else 0.1)
     import models                                                 # 여기서 PyTorch 와 transformers 를 읽는다 (몇 초 걸린다)
     shown = {"color": color, "depth": depth}
 

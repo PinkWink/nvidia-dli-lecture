@@ -70,7 +70,7 @@ git pull
   rearrange.usda             935 바이트
   scene.usda                 156 바이트
   (불러오는 부스)         62212 바이트  ../booth/booth.usd
-  (불러오는 로봇)     112418459 바이트  ../pl2m/pl2m_scene.usd
+  (불러오는 로봇)     112418462 바이트  ../pl2m/pl2m_scene.usd
 ```
 
 - 새로 만든 넷은 다 합쳐 3.4 KB 임. 글자로 된 USD (`.usda`) 라 편집기로 열어 읽을 수 있음.
